@@ -1,0 +1,76 @@
+# ClusterGuard AI — Experimental Protocol
+
+Goal: compare a rule-based baseline with Isolation Forest on real injected incidents, with no leakage and no invented results.
+
+## 1. Runs and data splits
+
+All splits are separate runs in time. No window is shared between splits. Each run is registered in `experiments` before it starts.
+
+| Run | Split | Content | Minimum length | Used for |
+|-----|-------|---------|----------------|----------|
+| `train-01` | train | Normal operation only (all workloads on, no injection) | 45 min (≈ 270 windows) | Fit `StandardScaler` + Isolation Forest |
+| `calib-01` | calib | 10 min normal, then 1 injection of each scenario, 5 min normal between them | ≈ 35 min | Choose IF threshold; check rule thresholds |
+| `test-01` | test | 10 min normal, then 2 injections of each scenario in shuffled order (seeded), different durations | ≈ 60 min | Final metrics only, once |
+
+Rules:
+- Scaler, model, thresholds and feature list are frozen before `test-01` starts. Their version is stored in `models`.
+- The test run is evaluated once. If a bug forces a change, a new test run `test-02` is recorded and both are reported.
+- Sliding windows overlap (30 s / 10 s), so samples within a run are correlated. This is why splitting is done by run, not by random sampling.
+- Contamination is not estimated from test data. Training uses normal-only data. The threshold is set on `calib-01`.
+
+## 2. Incident scenarios (ground truth)
+
+Injection is done only by `scripts/inject.py`. It accepts only the allow-listed containers below, enforces a maximum duration, always restores in a `finally` block, and logs `t_inject`/`t_restore` to MongoDB.
+
+| ID | Scenario | Target (allow-list) | Injection | Restore | Duration |
+|----|----------|---------------------|-----------|---------|----------|
+| S1 | DataNode shutdown and recovery | `cg-datanode2` | `docker stop cg-datanode2` | `docker start cg-datanode2`, wait for `live_datanodes == 2` | 120–240 s |
+| S2 | Spark worker CPU overload | `cg-spark-worker-1` | `docker exec -d cg-spark-worker-1 bash -c 'for i in 1 2 3 4; do timeout <D> yes > /dev/null & done'` (worker limited to 2 CPUs) | Automatic via `timeout`; safety `pkill -x yes` | 120–240 s |
+| S3 | Kafka consumer lag | `cg-kafka-consumer` | `docker pause cg-kafka-consumer` (producer keeps writing) | `docker unpause`, wait for lag < 100 | 120–240 s |
+
+Labelling of a 30 s window `[ws, we)`:
+- `anomalous` if it overlaps `[t_inject, t_restore]`.
+- `transition` if it overlaps `(t_restore, t_restore + 60 s]` (recovery). Excluded from window metrics; alerts here are neither counted as true nor as false positives.
+- `normal` otherwise.
+
+## 3. Isolation Forest
+
+- Features: cluster-level vector per window (ARCHITECTURE.md §6). The list is fixed after `train-01` and before calibration.
+- Preprocessing: `StandardScaler` fitted on `train-01` only.
+- Model: `IsolationForest(n_estimators=200, max_samples=256, contamination="auto", random_state=42)`, fitted on `train-01`.
+- Threshold `τ` on `-score_samples` chosen on `calib-01`: the lowest value giving a false-positive rate ≤ 2 % on its normal windows. Event-level recall on calib is then reported (not optimized).
+- Robustness check: results with 3 seeds (42, 7, 123). Mean and spread are reported.
+
+## 4. Rule-based baseline
+
+Thresholds are set from domain knowledge before any data is seen. They may be adjusted only on `calib-01`.
+
+| Rule | Condition on a window | Severity | Type |
+|------|-----------------------|----------|------|
+| R1 | `hdfs.live_datanodes.min < 2` or `dead_datanodes.max > 0` | critical | datanode_down |
+| R2 | `hdfs.under_replicated_blocks.max > 0` in 2 consecutive windows | warning | replication |
+| R3 | `docker.up.min == 0` for any `cg-*` container | critical | container_down |
+| R4 | `docker.cpu_pct.avg > 85` (of limit) on a Spark worker in 2 consecutive windows | warning | cpu_overload |
+| R5 | `spark.alive_workers.min < 2` | critical | spark_worker_lost |
+| R6 | `kafka.consumer_lag.max > 1000` or lag rising in 3 consecutive windows | warning | kafka_lag |
+| R7 | `yarn.lost_nodes.max > 0` or `unhealthy_nodes.max > 0` | warning | yarn_node |
+
+## 5. Metrics (computed on `test-01` by `scripts/evaluate.py`)
+
+For each detector (rules, IF, rules OR IF):
+- Window level: precision, recall, F1 on `anomalous` vs `normal` windows; confusion matrix.
+- Event level: detection rate per scenario (injection detected if at least one alert during `[t_inject, t_restore + 60 s]`).
+- Detection delay: first alert time − `t_inject` (median, max) per scenario.
+- False alarms per hour on `normal` windows.
+
+Reporting rules:
+- Only numbers produced by `evaluate.py` from MongoDB data appear in the report. The raw output is kept in `results/`.
+- Expected outcome stated in advance: rules R1/R3 will detect S1 almost immediately, because the rule reads the exact symptom. IF is not expected to beat rules there. The comparison of interest is S2/S3 and false-alarm rate. Whatever is measured is reported, including if rules win on every scenario.
+- Limitations to state: single host, one session of data, small number of injections (n = 2 per scenario in test), correlated windows.
+
+## 6. Safety
+
+- Allow-list: `cg-datanode2`, `cg-spark-worker-1`, `cg-kafka-consumer`. Any other target is refused.
+- Hard cap 300 s per injection; restore runs in `finally` and on Ctrl-C.
+- `scripts/inject.py --restore-all` brings every allow-listed target back (start, unpause, `pkill -x yes`).
+- No `docker rm`, no volume deletion, no change to non-`cg-*` containers.

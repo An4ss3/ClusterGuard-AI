@@ -1,0 +1,28 @@
+# Secrets and local config
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Runtime data and artifacts
+data/
+checkpoints/
+logs/
+*.log
+models/*.joblib
+models/*.pkl
+spark-warehouse/
+metastore_db/
+derby.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

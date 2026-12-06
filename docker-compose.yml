@@ -1,0 +1,343 @@
+# ClusterGuard AI - monitored Big Data cluster + platform services.
+# Versions reuse the validated labs (TP-Hadoop, TP-Spark, TP-classification).
+# Usage: copy .env.example to .env, set passwords, then `docker compose up -d`.
+name: clusterguard
+
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.3
+  networks: [cg_net]
+  restart: unless-stopped
+  volumes:
+    - &core ./infra/hadoop/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+    - &hdfs ./infra/hadoop/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+    - &mapred ./infra/hadoop/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+    - &yarn ./infra/hadoop/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+
+x-spark: &spark
+  image: apache/spark:3.5.5
+  user: root            # same as the validated TP-Spark lab; needed for shared volumes
+  networks: [cg_net]
+  restart: unless-stopped
+  environment: &spark-env
+    SPARK_NO_DAEMONIZE: "true"
+    SPARK_DAEMON_MEMORY: 256m
+    HADOOP_USER_NAME: hadoop   # HDFS simple auth: write as the HDFS superuser
+    PYSPARK_PYTHON: python3
+
+services:
+  # ---------------- HDFS ----------------
+  namenode:
+    <<: *hadoop
+    container_name: cg-namenode
+    hostname: namenode
+    command: >
+      bash -c "sudo chown -R hadoop:users /data/hdfs &&
+      if [ ! -d /data/hdfs/name/current ]; then hdfs namenode -format -force -nonInteractive -clusterid clusterguard; fi &&
+      exec hdfs namenode"
+    environment:
+      HDFS_NAMENODE_OPTS: -Xmx384m
+    volumes:
+      - *core
+      - *hdfs
+      - *mapred
+      - *yarn
+      - namenode_data:/data/hdfs/name
+    ports:
+      - "127.0.0.1:${CG_PORT_HDFS_UI:-9870}:9870"
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:9870/jmx?qry=Hadoop:service=NameNode,name=NameNodeStatus' | grep -q '\"State\" : \"active\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  datanode1: &datanode
+    <<: *hadoop
+    container_name: cg-datanode1
+    hostname: datanode1
+    command: bash -c "sudo chown -R hadoop:users /data/hdfs && exec hdfs datanode"
+    environment:
+      HDFS_DATANODE_OPTS: -Xmx256m
+    volumes:
+      - *core
+      - *hdfs
+      - *mapred
+      - *yarn
+      - datanode1_data:/data/hdfs/data
+    mem_limit: 512m
+    depends_on:
+      namenode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9864/jmx?qry=Hadoop:service=DataNode,name=DataNodeInfo > /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  datanode2:
+    <<: *datanode
+    container_name: cg-datanode2
+    hostname: datanode2
+    volumes:
+      - *core
+      - *hdfs
+      - *mapred
+      - *yarn
+      - datanode2_data:/data/hdfs/data
+
+  # ---------------- YARN ----------------
+  resourcemanager:
+    <<: *hadoop
+    container_name: cg-resourcemanager
+    hostname: resourcemanager
+    command: ["yarn", "resourcemanager"]
+    environment:
+      YARN_RESOURCEMANAGER_OPTS: -Xmx384m
+    ports:
+      - "127.0.0.1:${CG_PORT_YARN_UI:-8088}:8088"
+    mem_limit: 768m
+    depends_on:
+      namenode: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://resourcemanager:8088/ws/v1/cluster/info | grep -q STARTED"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  nodemanager:
+    <<: *hadoop
+    container_name: cg-nodemanager
+    hostname: nodemanager
+    command: ["yarn", "nodemanager"]
+    environment:
+      YARN_NODEMANAGER_OPTS: -Xmx256m
+    mem_limit: 1792m
+    depends_on:
+      resourcemanager: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8042/ws/v1/node/info | grep -q nodeHealthy"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  # ---------------- Spark standalone ----------------
+  spark-master:
+    <<: *spark
+    container_name: cg-spark-master
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
+    ports:
+      - "127.0.0.1:${CG_PORT_SPARK_UI:-8090}:8080"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/json/ | grep -q ALIVE"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  spark-worker-1: &spark-worker
+    <<: *spark
+    container_name: cg-spark-worker-1
+    hostname: spark-worker-1
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "--cores", "2", "--memory", "1G", "spark://spark-master:7077"]
+    volumes:
+      - spark_ckpt:/opt/cg/checkpoints
+    cpus: 2.0             # bounded CPU so that the overload scenario stays contained
+    mem_limit: 1536m
+    depends_on:
+      spark-master: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/json/ > /dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  spark-worker-2:
+    <<: *spark-worker
+    container_name: cg-spark-worker-2
+    hostname: spark-worker-2
+
+  # ---------------- Kafka (ZooKeeper mode, as in the lab) ----------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: cg-zookeeper
+    hostname: zookeeper
+    networks: [cg_net]
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      KAFKA_HEAP_OPTS: -Xms128m -Xmx256m
+    volumes:
+      - zk_data:/var/lib/zookeeper/data
+      - zk_log:/var/lib/zookeeper/log
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/2181 && echo srvr >&3 && cat <&3 | grep -q Mode"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 15s
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: cg-kafka
+    hostname: kafka
+    networks: [cg_net]
+    restart: unless-stopped
+    depends_on:
+      zookeeper: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:${CG_PORT_KAFKA:-9094}:9094"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:${CG_PORT_KAFKA:-9094}
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: 24
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/29092"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: cg-kafka-init
+    networks: [cg_net]
+    restart: "no"
+    depends_on:
+      kafka: { condition: service_healthy }
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx128m
+    entrypoint: ["bash", "/opt/cg/create-topics.sh"]
+    volumes:
+      - ./infra/kafka/create-topics.sh:/opt/cg/create-topics.sh:ro
+    mem_limit: 384m
+
+  # ---------------- MongoDB ----------------
+  mongodb:
+    image: mongo:8
+    container_name: cg-mongodb
+    hostname: mongodb
+    networks: [cg_net]
+    restart: unless-stopped
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--bind_ip_all"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${CG_MONGO_ROOT_USER:?set in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${CG_MONGO_ROOT_PASSWORD:?set in .env}
+      CG_MONGO_DB: ${CG_MONGO_DB:-clusterguard}
+      CG_MONGO_APP_USER: ${CG_MONGO_APP_USER:-cg_app}
+      CG_MONGO_APP_PASSWORD: ${CG_MONGO_APP_PASSWORD:?set in .env}
+    ports:
+      - "127.0.0.1:${CG_PORT_MONGO:-27018}:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./infra/mongo/init-cg.sh:/docker-entrypoint-initdb.d/10-init-cg.sh:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  # ---------------- Reproducible workloads ----------------
+  hdfs-workload:
+    <<: *hadoop
+    container_name: cg-hdfs-workload
+    hostname: hdfs-workload
+    command: ["bash", "/opt/cg/workloads/hdfs_workload.sh"]
+    environment:
+      HADOOP_CLIENT_OPTS: -Xmx128m
+      WORKLOAD_INTERVAL_S: ${CG_HDFS_WORKLOAD_INTERVAL_S:-60}
+      WORKLOAD_KEEP_FILES: 10
+      WORKLOAD_MR_EVERY: ${CG_HDFS_WORKLOAD_MR_EVERY:-10}
+    volumes:
+      - *core
+      - *hdfs
+      - *mapred
+      - *yarn
+      - ./workloads/hdfs:/opt/cg/workloads:ro
+    mem_limit: 512m
+    depends_on:
+      datanode1: { condition: service_healthy }
+      datanode2: { condition: service_healthy }
+
+  spark-workload:
+    <<: *spark
+    container_name: cg-spark-workload
+    hostname: spark-workload
+    command: >
+      /opt/spark/bin/spark-submit
+      --master spark://spark-master:7077
+      --name cg-spark-workload
+      --driver-memory 512m
+      --conf spark.driver.host=spark-workload
+      --conf spark.cores.max=2
+      --conf spark.executor.memory=512m
+      --conf spark.sql.shuffle.partitions=4
+      --conf spark.hadoop.dfs.replication=2
+      --conf spark.ui.enabled=false
+      /opt/cg/workloads/spark_workload.py
+    environment:
+      <<: *spark-env
+      WORKLOAD_INTERVAL_S: ${CG_SPARK_WORKLOAD_INTERVAL_S:-60}
+      WORKLOAD_ROWS: 300000
+      WORKLOAD_KEEP_RUNS: 5
+    volumes:
+      - ./workloads/spark:/opt/cg/workloads:ro
+    mem_limit: 1g
+    depends_on:
+      spark-worker-1: { condition: service_healthy }
+      spark-worker-2: { condition: service_healthy }
+      datanode1: { condition: service_healthy }
+      datanode2: { condition: service_healthy }
+
+  # Toolbox used by smoke tests and, from Phase 1, by the streaming job
+  # (client-mode driver; Kafka connector cached in the ivy volume).
+  spark-client:
+    <<: *spark
+    container_name: cg-spark-client
+    hostname: spark-client
+    command: ["sleep", "infinity"]
+    restart: "no"
+    profiles: ["tools"]
+    volumes:
+      - ./infra/smoke:/opt/cg/smoke:ro
+      - ivy_cache:/opt/cg/ivy
+      - spark_ckpt:/opt/cg/checkpoints
+    mem_limit: 1g
+
+networks:
+  cg_net:
+    name: clusterguard_net
+
+volumes:
+  namenode_data:
+  datanode1_data:
+  datanode2_data:
+  zk_data:
+  zk_log:
+  kafka_data:
+  mongo_data:
+  spark_ckpt:
+  ivy_cache:
