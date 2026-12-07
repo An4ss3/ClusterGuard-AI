@@ -3,7 +3,7 @@
 AIOps platform for a local Hadoop/Spark/Kafka cluster: metrics collector → Kafka → Spark Structured Streaming → rules + Isolation Forest → MongoDB → Streamlit.
 ENSA Fès, 3IACN, Big Data Analytics.
 
-Status: **Phase 0 done** (infrastructure + workloads). See `docs/ROADMAP.md`.
+Status: **Phase 1 done** (live monitoring pipeline, 3 incident scenarios, `train-01` recorded). See `docs/PHASE1_VERIFICATION.md` and `docs/ROADMAP.md`.
 
 ## Stack
 
@@ -18,7 +18,13 @@ docker compose ps
 powershell -ExecutionPolicy Bypass -File scripts\smoke_test.ps1
 ```
 
-Requirements: Docker Desktop with ≥ 6 GB for the WSL2 VM (the stack uses ≈ 4.8 GB with workloads running).
+Requirements: Docker Desktop with ≥ 7 GB for the WSL2 VM (the full pipeline uses ≈ 5.9 GB), Python 3.12+ on the host for the scripts:
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python -m pip install kafka-python==3.0.13 pymongo==4.20.2 requests==2.34.2 pytest==9.2.0
+powershell -ExecutionPolicy Bypass -File scripts\smoke_phase1.ps1            # Phase 1 checks (~3 min)
+```
 
 | UI / endpoint | Address |
 |---------------|---------|
@@ -32,6 +38,19 @@ Requirements: Docker Desktop with ≥ 6 GB for the WSL2 VM (the stack uses ≈ 4
 
 - `cg-hdfs-workload`: writes, reads and deletes a 16 MB file every 60 s; MapReduce `pi` on YARN every 10 iterations.
 - `cg-spark-workload`: long-running PySpark application that aggregates 300k synthetic rows and writes Parquet to HDFS every 60 s.
+
+## Monitoring pipeline (Phase 1)
+
+- `cg-collector` scrapes Docker (through `cg-docker-proxy`, GET-only allow-list), NameNode/DataNode JMX, YARN, Spark master/workers and Kafka consumer lag every 5 s and publishes to `cg.metrics.raw`.
+- `cg-streaming` (Spark Structured Streaming) aggregates 30 s windows sliding every 10 s, with a 15 s watermark, into `cg.features`. A feature reaches MongoDB about 31 s after its window ends.
+- `cg-writer` upserts features into MongoDB `features` (`_id = feature_id`) and raw measurements into the time-series collection `metrics`; it commits Kafka offsets only after the write succeeds.
+- `cg-kafka-producer` / `cg-kafka-consumer`: dedicated workload on `cg.workload.events` for the lag scenario.
+
+```powershell
+.\.venv\Scripts\python scripts\inject.py datanode  --duration 150   # S1, also: cpu, kafka-lag, restore-all
+.\.venv\Scripts\python scripts\evidence.py timeline namenode live_datanodes --minutes 10
+.\.venv\Scripts\python scripts\record_normal.py --run-id train-02 --split train --minutes 45
+```
 
 ## Operations
 
@@ -54,6 +73,10 @@ infra/kafka/             topic creation
 infra/mongo/             app user, collections, indexes
 infra/smoke/             Spark <-> Kafka smoke job
 workloads/               reproducible HDFS/YARN and Spark workloads
-scripts/smoke_test.ps1   Phase 0 validation
+app/cg/                  collector, writer, Kafka workload (image clusterguard/app:1)
+streaming/               Spark Structured Streaming job
+infra/docker-proxy/      read-only Docker API allow-list
+scripts/                 smoke tests, injector, recorder, evidence tools
+tests/                   unit tests (pytest) and Spark batch check
 docs/                    requirements, architecture, roadmap, experimental protocol
 ```

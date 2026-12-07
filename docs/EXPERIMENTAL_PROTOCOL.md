@@ -12,6 +12,8 @@ All splits are separate runs in time. No window is shared between splits. Each r
 | `calib-01` | calib | 10 min normal, then 1 injection of each scenario, 5 min normal between them | ≈ 35 min | Choose IF threshold; check rule thresholds |
 | `test-01` | test | 10 min normal, then 2 injections of each scenario in shuffled order (seeded), different durations | ≈ 60 min | Final metrics only, once |
 
+Normal runs are recorded with `scripts/record_normal.py`: pre-flight checks, a seeded intensity schedule (0.6–1.6 × the base workload in 5-minute blocks, applied through expiring intensity files to the Kafka producer, the HDFS workload and the Spark workload), guard checks every 30 s, and an export of only the windows that lie fully inside `[run_start, run_end]` (windows overlapping a boundary are never exported). Windows within ±30 s of a guard violation are flagged `contaminated`. Probe events (`source = test`) are excluded. Runs with split `dryrun` are tool tests and are never used.
+
 Rules:
 - Scaler, model, thresholds and feature list are frozen before `test-01` starts. Their version is stored in `models`.
 - The test run is evaluated once. If a bug forces a change, a new test run `test-02` is recorded and both are reported.
@@ -20,13 +22,13 @@ Rules:
 
 ## 2. Incident scenarios (ground truth)
 
-Injection is done only by `scripts/inject.py`. It accepts only the allow-listed containers below, enforces a maximum duration, always restores in a `finally` block, and logs `t_inject`/`t_restore` to MongoDB.
+Injection is done only by `scripts/inject.py`. It accepts only the allow-listed containers below, enforces a maximum duration, refuses to start if another injection is active or the cluster is not normal, always restores in a `finally` block, and logs `t_inject`, `t_restore`, `t_recovered` and direct probe readings to the MongoDB collection `injections`. An injection whose injector process was killed is marked `interrupted` and excluded from evaluation.
 
 | ID | Scenario | Target (allow-list) | Injection | Restore | Duration |
 |----|----------|---------------------|-----------|---------|----------|
 | S1 | DataNode shutdown and recovery | `cg-datanode2` | `docker stop cg-datanode2` | `docker start cg-datanode2`, wait for `live_datanodes == 2` | 120–240 s |
 | S2 | Spark worker CPU overload | `cg-spark-worker-1` | `docker exec -d cg-spark-worker-1 bash -c 'for i in 1 2 3 4; do timeout <D> yes > /dev/null & done'` (worker limited to 2 CPUs) | Automatic via `timeout`; safety `pkill -x yes` | 120–240 s |
-| S3 | Kafka consumer lag | `cg-kafka-consumer` | `docker pause cg-kafka-consumer` (producer keeps writing) | `docker unpause`, wait for lag < 100 | 120–240 s |
+| S3 | Kafka consumer lag | `cg-kafka-consumer` | Expiring control file `/tmp/cg_control.json` in the consumer: `slow` (200 ms per message, default) or `pause` (partitions paused, group membership kept). The producer and the monitoring pipeline keep running. | Automatic at `expires_at_ms`, hard cap 300 s inside the consumer; the injector also writes `normal` and waits for lag < 100 | 120–240 s |
 
 Labelling of a 30 s window `[ws, we)`:
 - `anomalous` if it overlaps `[t_inject, t_restore]`.

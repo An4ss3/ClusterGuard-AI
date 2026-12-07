@@ -50,21 +50,23 @@ The monitored Spark cluster also runs the streaming job. This is intentional: it
 
 | Source | Endpoint | Metrics (examples) |
 |--------|----------|--------------------|
-| Docker | Engine API via `/var/run/docker.sock` (read-only) | `cpu_pct` (of container CPU limit), `mem_mb`, `mem_pct`, `net_rx_kbps`, `net_tx_kbps`, `blk_read_kbps`, `blk_write_kbps`, `up` (1/0) for every `cg-*` container |
-| HDFS | `http://namenode:9870/jmx` (FSNamesystem, FSNamesystemState, NameNodeActivity) | `live_datanodes`, `dead_datanodes`, `stale_datanodes`, `under_replicated_blocks`, `missing_blocks`, `capacity_used_pct`, `files_total`, `blocks_total` |
-| YARN | `http://resourcemanager:8088/ws/v1/cluster/metrics` | `active_nodes`, `lost_nodes`, `unhealthy_nodes`, `apps_running`, `apps_pending`, `allocated_mb` |
-| Spark | `http://spark-master:8080/json/` | `alive_workers`, `cores_total`, `cores_used`, `memory_used_mb`, `active_apps` |
-| Kafka | Admin API on `kafka:29092` | `consumer_lag` per (group, topic), `end_offset_rate` (msgs/s), `broker_up` |
-| Collector | itself | `scrape_ms`, `scrape_errors` per source |
+| Docker | Engine API through `cg-docker-proxy` (HAProxy allow-list: GET `/containers/json`, `/containers/{id}/json`, `/containers/{id}/stats?stream=false` only; internal network `clusterguard_dockerapi`, no host port) | `cpu_pct` (% of one core, as `docker stats`), `cpu_limit_pct` (% of the container CPU limit), `mem_mb`, `mem_pct`, `net_rx_kbps`, `net_tx_kbps`, `blk_read_kbps`, `blk_write_kbps`, `pids`, `restart_count`, `up`, `paused`, `healthy` for every container of the project (except those labelled `cg.monitor=false`) |
+| HDFS | NameNode JMX `FSNamesystem` and `NameNodeInfo` (LiveNodes/DeadNodes); DataNode JMX `DataNodeActivity` | entity `namenode`: `live_datanodes`, `dead_datanodes`, `stale_datanodes`, `under_replicated_blocks`, `missing_blocks`, `corrupt_blocks`, `blocks_total`, `files_total`, `capacity_used_pct`, ...; entity `datanodeN` (NameNode view): `nn_live`, `nn_last_contact_s`, `nn_num_blocks`; entity `datanodeN` (own JMX): `write_kbps`, `read_kbps`, `blocks_written_per_s` |
+| YARN | `http://resourcemanager:8088/ws/v1/cluster/metrics` (skipped when `CG_YARN_ENABLED=false`) | `active_nodes`, `lost_nodes`, `unhealthy_nodes`, `apps_running`, `apps_pending`, `apps_failed`, `allocated_mb`, `available_mb`, vcores |
+| Spark | master `/json/` and each worker `:8081/json/` | master: `alive_workers`, `registered_workers`, `cores_total/used/free`, `memory_used_mb`, `active_apps`, `waiting_apps`; worker: `cores_used`, `memory_used_mb`, `executors`, `heartbeat_age_s`, `master_alive_state` |
+| Kafka | `end_offsets()` vs group `committed()` offsets (kafka-python, the collector never joins the groups) | entity `<group>/<topic>`: `lag`, `lag_max_partition`, `end_offset_total`, `committed_total`, `produce_rate`, `consume_rate`; groups `cg-workload-consumer` (scenario 3) and `cg-mongo-writer` (pipeline self-monitoring) |
+| Collector | itself | `cycle_ms`, `events`, `failed_targets`, `dropped_events_total` |
 
-Counters are converted to rates in the collector, so Spark only needs stateless aggregations.
+Every scrape target also emits `endpoint_up` (1/0) and `scrape_ms` with a `status` field: `ok`; `unavailable` or `timeout` (the service is down or not answering); `http_error`, `malformed` or `collector_error` (the service answered but collection failed). A metric that could not be measured is **absent** from the stream, never 0. Rates need two samples and are absent after a restart or counter reset. All events of one cycle carry the same timestamp, aligned on multiples of 5 s (UTC), so a 30 s window normally holds exactly 6 samples.
+
+Counters are converted to rates in the collector. Measured volume: about 396 series, i.e. 396 events per 5 s cycle (79 events/s).
 
 ## 4. Kafka topics and schema
 
 | Topic | Partitions | Retention | Key | Producer → Consumer |
 |-------|-----------|-----------|-----|---------------------|
 | `cg.metrics.raw` | 3 | 24 h | `entity` | collector → Spark streaming |
-| `cg.features` | 1 | 24 h | `window_start` | Spark streaming → detector |
+| `cg.features` | 1 | 24 h | `feature_id` | Spark streaming → writer (MongoDB), detector (Phase 2) |
 | `cg.workload.events` | 3 | 6 h | random | kafka-producer → kafka-consumer (lag scenario) |
 
 Auto topic creation is disabled; `kafka-init` creates the topics.
@@ -72,25 +74,35 @@ Auto topic creation is disabled; `kafka-init` creates the topics.
 `cg.metrics.raw` event (`cg.metric.v1`):
 
 ```json
-{"schema": "cg.metric.v1", "ts": "2026-12-07T10:00:05.123Z", "ts_ms": 1796637605123,
- "source": "hdfs", "entity": "cluster", "metric": "live_datanodes", "value": 2.0, "unit": "count"}
+{"schema": "cg.metric.v1", "ts": "2026-12-07T13:55:40.000Z", "ts_ms": 1796651740000, "source": "hdfs",
+ "entity": "namenode", "metric": "live_datanodes", "value": 2.0, "unit": "count", "seq": 28}
+{"schema": "cg.metric.v1", "ts": "2026-12-07T13:55:35.000Z", "ts_ms": 1796651735000, "source": "hdfs",
+ "entity": "namenode", "metric": "endpoint_up", "value": 1.0, "unit": "bool", "status": "ok", "seq": 27}
 ```
 
 `cg.features` event (`cg.feature.v1`), one per (window, source, entity, metric):
 
 ```json
-{"schema": "cg.feature.v1", "window_start": "2026-12-07T10:00:00Z", "window_end": "2026-12-07T10:00:30Z",
- "source": "docker", "entity": "cg-spark-worker-1", "metric": "cpu_pct",
- "avg": 41.2, "min": 30.1, "max": 55.0, "last": 50.3, "count": 6}
+{"schema": "cg.feature.v1", "feature_id": "1796651820000|docker|cg-spark-worker-1|cpu_pct",
+ "window_id": "w30s10-20261207T135700Z", "window_start": "2026-12-07T13:57:00.000Z", "window_end": "2026-12-07T13:57:30.000Z",
+ "window_start_ms": 1796651820000, "source": "docker", "entity": "cg-spark-worker-1", "metric": "cpu_pct",
+ "unit": "percent_core", "avg": 23.65, "min": 0.38, "max": 51.13, "std": 25.34, "first": 0.50, "last": 44.85,
+ "change": 44.36, "count": 6, "expected_count": 6, "completeness": 1.0,
+ "last_event_ts": "2026-12-07T13:57:25.000Z", "processed_at": "2026-12-07T13:58:00.006Z"}
 ```
+
+`feature_id = "<window_start_ms>|<source>|<entity>|<metric>"` is the stable identifier used as MongoDB `_id`. `std` is `null` (not 0) when a window holds a single sample. Invalid raw records (bad JSON, wrong schema/type, missing value, timestamp more than 60 s in the future or more than 1 h in the past relative to the Kafka append time) are counted as `pipeline/cg-streaming/invalid_events`; the timestamp bounds stop a bogus future timestamp from moving the watermark forward.
+
 
 ## 5. Streaming aggregation
 
-- Input: `cg.metrics.raw`, parsed with an explicit schema, event time `ts`.
-- `withWatermark("ts", "15 seconds")`, `groupBy(window(ts, "30 seconds", "10 seconds"), source, entity, metric)` → `avg, min, max, max_by(value, ts) as last, count`.
-- Output mode `append` (each window emitted once after the watermark passes), trigger 10 s, sink Kafka `cg.features`, checkpoint in volume `clusterguard_spark_ckpt`.
-- Expected latency from event to feature: window 30 s + watermark 15 s + trigger ≤ 10 s ≈ 55 s.
-- Resources: `spark.cores.max=2`, executor 512 MB.
+- Job `streaming/aggregate.py` (container `cg-streaming`, client-mode driver, executors on the monitored Spark workers).
+- Input `cg.metrics.raw`, explicit schema, event time = `ts_ms`.
+- `withWatermark(event_time, "15 seconds")`, `groupBy(window(event_time, "30 seconds", "10 seconds"), source, entity, metric)` → `avg, min, max, stddev_samp, count, min_by/max_by(value, event_time)` (first/last), `change = last - first`, `completeness = count / 6`.
+- Output mode `append`, trigger 10 s, Kafka sink `cg.features`, checkpoint `/opt/cg/checkpoints/aggregate-v1` in the shared volume `clusterguard_spark_ckpt` (local volume, not HDFS, so that the HDFS incident does not stall the monitoring pipeline).
+- Resources: `spark.cores.max=2`, `spark.executor.cores=1`, executor 512 MB (one executor per worker). The continuous workload also has `cores.max=2`, so each application gets exactly half of the 4 cores and neither can starve the other.
+- Latency (measured, see docs/PHASE1_VERIFICATION.md). The watermark used in batch *n* is `max_event_time(n-1) - 15 s`, so a window `[s, s+30)` is emitted in the first batch after an event with `ts >= s + 45 s` has been seen: about 30 s after window end (p50 30.0 s at Spark, 31.5 s at the first MongoDB write). Metric change → first window containing it in MongoDB: about 31–60 s. Metric change → window whose **average** reflects it: up to about 60–90 s. The pipeline is near-real-time, not instantaneous.
+- Raw events stay in Kafka (24 h) and in the MongoDB time-series collection (48 h), so Phase 2 rules can react to availability events (`up`, `endpoint_up`) with a few seconds of delay instead of waiting for window completion.
 
 ## 6. Detection
 
@@ -104,10 +116,12 @@ The detector groups features by `window_start` and builds one cluster-level vect
 
 | Collection | Content | Indexes |
 |------------|---------|---------|
-| `metrics` | Raw events (optional copy for dashboard charts) | `{ts:1}` TTL 48 h, `{entity:1, metric:1, ts:-1}` |
+| `metrics` | Raw measurements: **time-series collection** (`timeField ts`, `metaField meta{source,entity,metric,unit}`, `value`, `status`, `seq`), TTL 48 h, about 8 MB on disk per hour of data. Delivery is at-least-once (time-series collections have no unique index); exports dedupe on (ts, source, entity, metric) | `{meta.entity:1, meta.metric:1, ts:-1}` |
+| `features` | One doc per feature row, `_id = feature_id`, idempotent upsert, `delivery_count` counts re-deliveries, `quality{complete, std_defined}`, `kafka{partition, offset}`, `first_written_at`. TTL 14 days | `{window_start:1}` TTL, `{entity:1, metric:1, window_start:-1}`, `{source:1, window_start:-1}` |
+| `injections` | Ground truth for every injection: `scenario`, `target`, `params`, `t_inject`, `t_restore`, `t_recovered`, `status` (active / restored / interrupted), probe observations | `{t_inject:-1}`, `{status:1}` |
 | `windows` | One doc per window: `window_start`, `features{}`, `rules[]`, `if_score`, `if_anomaly`, `rule_anomaly`, `model_version` | `{window_start:1}` unique |
 | `incidents` | `start`, `end`, `status` (open/closed), `type`, `severity`, `detected_by` (rules/if/both), `top_features[]`, `window_count` | `{start:-1}`, `{status:1}` |
-| `experiments` | Ground truth: `run_id`, `split` (train/calib/test), `run_start`, `run_end`, `injections[{scenario, target, t_inject, t_restore, params}]` | `{run_id:1}` unique |
+| `experiments` | `run_id`, `split` (train/calib/test/dryrun), `run_start`, `run_end`, `intensity_schedule`, `guard_violations`, `summary`; injections of a run are found in `injections` by `run_id` | `{run_id:1}` unique |
 | `models` | `version`, `trained_on` (run_ids), `features[]`, `threshold`, `created_at`, artifact path | `{version:1}` unique |
 
 Users: the root user (from `.env`) is used only for administration. The application user `cg_app` has `readWrite` on `clusterguard`.
@@ -121,11 +135,16 @@ Users: the root user (from `.env`) is used only for administration. The applicat
 | resourcemanager | apache/hadoop:3.4.3 | 384 MB / 768 MB | 8088 |
 | nodemanager | apache/hadoop:3.4.3 | 256 MB + 1280 MB YARN / 1.75 GB | – |
 | spark-master | apache/spark:3.5.5 | 256 MB / 512 MB | 8090 → 8080 |
-| spark-worker-1, -2 | apache/spark:3.5.5 | 256 MB + 1 GB executors / 1.5 GB, 2 CPUs | – |
+| spark-worker-1, -2 | apache/spark:3.5.5 | 256 MB + 2 × 512 MB executors / 1.75 GB, 2 CPUs | – |
 | zookeeper | cp-zookeeper:7.5.0 | 256 MB / 512 MB | – |
 | kafka | cp-kafka:7.5.0 | 512 MB / 1 GB | 9094 |
 | mongodb | mongo:8 | WT cache 256 MB / 768 MB | 27018 |
 | hdfs-workload | apache/hadoop:3.4.3 | 512 MB | – |
 | spark-workload | apache/spark:3.5.5 | driver 512 MB / 1 GB | – |
+| streaming | apache/spark:3.5.5 | driver 512 MB / 1 GB | – |
+| docker-proxy | haproxy:2.8-alpine | 64 MB, 0.25 CPU, read-only FS, no capabilities | – |
+| collector | clusterguard/app:1 (python:3.11-slim) | 256 MB, 0.5 CPU | – |
+| kafka-producer, kafka-consumer | clusterguard/app:1 | 128 MB, 0.25 CPU | – |
+| writer | clusterguard/app:1 | 256 MB, 0.5 CPU | – |
 
-Limits are upper bounds. Measured idle usage is reported in the Phase 0 report.
+Limits are upper bounds. Measured usage with the full Phase 1 pipeline: about 5.7–5.9 GiB in total (docs/PHASE1_VERIFICATION.md).

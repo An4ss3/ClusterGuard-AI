@@ -148,7 +148,7 @@ services:
     volumes:
       - spark_ckpt:/opt/cg/checkpoints
     cpus: 2.0             # bounded CPU so that the overload scenario stays contained
-    mem_limit: 1536m
+    mem_limit: 1792m      # worker JVM + 2 executors (workload + streaming, 512m heap each)
     depends_on:
       spark-master: { condition: service_healthy }
     healthcheck:
@@ -217,12 +217,13 @@ services:
       interval: 15s
       timeout: 10s
       retries: 10
-      start_period: 20s
+      start_period: 60s   # after an unclean stop the old ZooKeeper session must expire first
 
   kafka-init:
     image: confluentinc/cp-kafka:7.5.0
     container_name: cg-kafka-init
     networks: [cg_net]
+    labels: { cg.monitor: "false" }   # one-shot job, not a monitored service
     restart: "no"
     depends_on:
       kafka: { condition: service_healthy }
@@ -321,15 +322,155 @@ services:
     command: ["sleep", "infinity"]
     restart: "no"
     profiles: ["tools"]
+    labels: { cg.monitor: "false" }
     volumes:
       - ./infra/smoke:/opt/cg/smoke:ro
       - ivy_cache:/opt/cg/ivy
       - spark_ckpt:/opt/cg/checkpoints
     mem_limit: 1g
 
+  # ================= Phase 1: monitoring pipeline =================
+  # Read-only, allow-listed Docker API (GET /containers/json, /containers/{id}/json,
+  # /containers/{id}/stats?stream=false). Only reachable on the internal network
+  # clusterguard_dockerapi; no host port. Runs unprivileged (uid haproxy + group 0 for the socket).
+  docker-proxy:
+    image: haproxy:2.8-alpine
+    container_name: cg-docker-proxy
+    hostname: docker-proxy
+    user: "99:99"
+    group_add: ["0"]
+    networks: [cg_dockerapi]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/docker-proxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    mem_limit: 64m
+    cpus: 0.25
+
+  collector:
+    build: ./app
+    image: clusterguard/app:1
+    container_name: cg-collector
+    hostname: collector
+    command: ["python", "-m", "cg.collector"]
+    networks: [cg_net, cg_dockerapi]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      CG_PERIOD_S: ${CG_PERIOD_S:-5}
+      CG_YARN_ENABLED: ${CG_YARN_ENABLED:-true}
+      CG_DOCKER_API: http://docker-proxy:2375
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      kafka: { condition: service_healthy }
+      docker-proxy: { condition: service_started }
+
+  kafka-producer:
+    image: clusterguard/app:1
+    container_name: cg-kafka-producer
+    hostname: kafka-producer
+    command: ["python", "-m", "cg.kafka_workload", "producer"]
+    networks: [cg_net]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      CG_KW_RATE: ${CG_KW_RATE:-20}
+      CG_KW_RATE_SWING: "0.3"
+      CG_KW_RATE_PERIOD_S: "900"
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on:
+      kafka: { condition: service_healthy }
+      collector: { condition: service_started }   # image is built by the collector service
+
+  kafka-consumer:
+    image: clusterguard/app:1
+    container_name: cg-kafka-consumer
+    hostname: kafka-consumer
+    command: ["python", "-m", "cg.kafka_workload", "consumer"]
+    networks: [cg_net]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    environment:
+      CG_KW_PROC_MS: "2"
+      CG_KW_MAX_INCIDENT_S: "300"
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on:
+      kafka: { condition: service_healthy }
+      collector: { condition: service_started }
+
+  writer:
+    image: clusterguard/app:1
+    container_name: cg-writer
+    hostname: writer
+    command: ["python", "-m", "cg.writer"]
+    networks: [cg_net]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      CG_MONGO_URI: mongodb://${CG_MONGO_APP_USER:-cg_app}:${CG_MONGO_APP_PASSWORD:?set in .env}@mongodb:27017/${CG_MONGO_DB:-clusterguard}?authSource=${CG_MONGO_DB:-clusterguard}
+      CG_MONGO_DB: ${CG_MONGO_DB:-clusterguard}
+      CG_RAW_TTL_S: "172800"        # raw measurements kept 48 h (time-series collection)
+      CG_FEATURE_TTL_S: "1209600"   # features kept 14 days
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      kafka: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
+      collector: { condition: service_started }
+
+  streaming:
+    <<: *spark
+    container_name: cg-streaming
+    hostname: streaming
+    command: >
+      /opt/spark/bin/spark-submit
+      --master ${CG_STREAMING_MASTER:-spark://spark-master:7077}
+      --name cg-streaming
+      --driver-memory 512m
+      --conf spark.driver.host=streaming
+      --conf spark.cores.max=2
+      --conf spark.executor.cores=1
+      --conf spark.executor.memory=512m
+      --conf spark.sql.shuffle.partitions=4
+      --conf spark.jars.ivy=/opt/cg/ivy
+      --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.5
+      /opt/cg/streaming/aggregate.py
+    environment:
+      <<: *spark-env
+      CG_WINDOW_S: "30"
+      CG_SLIDE_S: "10"
+      CG_WATERMARK_S: "15"
+      CG_PERIOD_S: ${CG_PERIOD_S:-5}
+      CG_CHECKPOINT: /opt/cg/checkpoints/aggregate-v1
+    volumes:
+      - ./streaming:/opt/cg/streaming:ro
+      - ivy_cache:/opt/cg/ivy
+      - spark_ckpt:/opt/cg/checkpoints
+    mem_limit: 1g
+    depends_on:
+      kafka: { condition: service_healthy }
+      spark-worker-1: { condition: service_healthy }
+      spark-worker-2: { condition: service_healthy }
+
 networks:
   cg_net:
     name: clusterguard_net
+  cg_dockerapi:
+    name: clusterguard_dockerapi
+    internal: true
 
 volumes:
   namenode_data:

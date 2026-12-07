@@ -4,7 +4,9 @@ Long-running application on the standalone cluster. Every WORKLOAD_INTERVAL_S it
 generates a deterministic synthetic "sales" dataset, aggregates it with Spark SQL
 and writes Parquet to HDFS (replication 2). Old runs are pruned.
 """
+import json
 import os
+import random
 import time
 from datetime import datetime, timezone
 
@@ -14,6 +16,19 @@ INTERVAL = int(os.environ.get("WORKLOAD_INTERVAL_S", "60"))
 ROWS = int(os.environ.get("WORKLOAD_ROWS", "300000"))
 KEEP = int(os.environ.get("WORKLOAD_KEEP_RUNS", "5"))
 BASE = "hdfs://namenode:9000/clusterguard/workload/spark"
+RNG = random.Random(int(os.environ.get("WORKLOAD_SEED", "42")))   # reproducible +-25 % variation
+
+
+def intensity():
+    """Optional normal-traffic intensity (/tmp/cg_intensity.json), expires automatically."""
+    try:
+        with open("/tmp/cg_intensity.json") as f:
+            c = json.load(f)
+        if time.time() * 1000 < int(c["expires_at_ms"]):
+            return max(0.25, min(4.0, float(c["intensity"])))
+    except Exception:
+        pass
+    return 1.0
 
 
 def log(msg):
@@ -34,7 +49,9 @@ def prune(spark):
 
 def run_once(spark, i):
     t0 = time.time()
-    df = (spark.range(ROWS)
+    lvl = intensity()
+    rows = int(ROWS * lvl * RNG.uniform(0.75, 1.25))
+    df = (spark.range(rows)
           .withColumn("store", (F.col("id") % 50).cast("int"))
           .withColumn("product", (F.col("id") * 7 % 1000).cast("int"))
           .withColumn("amount", F.round(F.rand(seed=i) * 100, 2)))
@@ -46,7 +63,7 @@ def run_once(spark, i):
     agg.write.mode("overwrite").parquet(out)
     n = spark.read.parquet(out).count()
     prune(spark)
-    log(f"iter={i} rows={ROWS} groups={n} out={out} sec={time.time() - t0:.1f}")
+    log(f"iter={i} rows={rows} intensity={lvl} groups={n} out={out} sec={time.time() - t0:.1f}")
 
 
 def main():

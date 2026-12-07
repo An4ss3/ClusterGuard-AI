@@ -14,7 +14,7 @@ Write-Host "== 1. Container health"
 Check "all long-running cg-* containers healthy" {
     $ps = docker compose ps --format json | ForEach-Object { $_ | ConvertFrom-Json }
     $ps | ForEach-Object { Write-Host ("  {0,-20} {1}" -f $_.Name, $_.Status) }
-    $withHc = $ps | Where-Object { $_.Name -notmatch 'workload' }
+    $withHc = $ps | Where-Object { $_.Health }   # containers that define a healthcheck
     ($withHc | Where-Object { $_.Health -ne 'healthy' }).Count -eq 0 -and ($ps | Where-Object { $_.State -ne 'running' }).Count -eq 0
 }
 
@@ -86,6 +86,11 @@ print('HOST_KAFKA_OK' if ok else 'HOST_KAFKA_FAIL')
 "@
     $o = $py | python - 2>&1; Write-Host "  $($o | Select-Object -Last 1)"
     [bool]($o | Select-String "HOST_KAFKA_OK")
+}
+$free = (Invoke-RestMethod "http://127.0.0.1:$($envFile.CG_PORT_SPARK_UI)/json/" -TimeoutSec 10) | ForEach-Object { $_.cores - $_.coresused }
+if (-not $SkipSparkKafka -and $free -lt 1) {
+    Write-Host "[SKIP] Spark <-> Kafka batch job: no free Spark cores ($free); connector is exercised continuously by cg-streaming (see smoke_phase1.ps1)"
+    $SkipSparkKafka = $true
 }
 if (-not $SkipSparkKafka) {
     Check "Spark <-> Kafka connector (spark-sql-kafka-0-10 3.5.5, batch write+read)" {
