@@ -109,3 +109,17 @@ def test_core_incident_open_both_and_resolve():
     assert {e[1]["subsystem"] for e in resolved} == {"hdfs", "compute"} and not core.incidents
     ids = [i["_id"] for i in core.closed]
     assert len(ids) == len(set(ids))
+
+
+def test_fast_condition_expires_when_entity_disappears():
+    core = DetectorCore(_models(np.random.default_rng(2)), "test")
+    core.process_fast({"source": "docker", "entity": "0123456789ab_cg-x", "metric": "up", "value": 0.0}, T0, T0)
+    assert "platform" in core.incidents
+    for i in range(1, 12):    # entity never reports again
+        core.process_window(T0 + timedelta(seconds=10 * i), normal_idx(), T0 + timedelta(seconds=10 * i))
+    assert "platform" not in core.incidents and not core.fast_active
+
+
+def test_collector_skips_compose_temporary_names():
+    from cg.collector import TEMP_NAME
+    assert TEMP_NAME.match("098ed6f63708_cg-dashboard") and not TEMP_NAME.match("cg-dashboard")

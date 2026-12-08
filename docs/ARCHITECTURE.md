@@ -116,6 +116,10 @@ The detector groups features by `window_start` and builds one cluster-level vect
 
 `cg-detector` (`app/cg/detector.py`) uses the frozen artifacts in `models/if-v1/` (manifest versioned in Git, `models.joblib` rebuilt by `scripts/train_model.py`). Window path: `cg.features` → rules R1–R7 + three subsystem Isolation Forests (compute, hdfs, kafka) → `detections`. Fast path: `cg.metrics.raw` → availability rules (container up, live DataNodes, alive workers, endpoint unavailable) with no window wait. Both paths feed one incident per subsystem (`incidents`, method rule / ml / both). The same `DetectorCore` (`app/cg/detection.py`) is replayed offline by `scripts/evaluate.py`. Results: `docs/PHASE2_ML_VERIFICATION.md`.
 
+### 6.2 Dashboard (Phase 4)
+
+`cg-dashboard` (Streamlit + Plotly, `dashboard/`) reads MongoDB with the **read-only** user `cg_dash`. It uses bounded, indexed queries (raw `metrics` for the last 30 s, `features`/`detections` for a selected time range up to 3 h, the 200 latest `incidents`) cached for 5–10 s. It has no Docker socket and no control actions: incidents are injected only with `scripts/inject.py` / `scripts/demo.ps1`. REPLAY mode reads the versioned artifacts in `results/` (test-01) and runs without the cluster. Port `127.0.0.1:8501` only.
+
 ## 7. MongoDB data model (database `clusterguard`)
 
 | Collection | Content | Indexes |

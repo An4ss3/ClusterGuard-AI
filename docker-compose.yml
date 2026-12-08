@@ -249,6 +249,8 @@ services:
       CG_MONGO_DB: ${CG_MONGO_DB:-clusterguard}
       CG_MONGO_APP_USER: ${CG_MONGO_APP_USER:-cg_app}
       CG_MONGO_APP_PASSWORD: ${CG_MONGO_APP_PASSWORD:?set in .env}
+      CG_MONGO_DASH_USER: ${CG_MONGO_DASH_USER:-cg_dash}
+      CG_MONGO_DASH_PASSWORD: ${CG_MONGO_DASH_PASSWORD:-}
     ports:
       - "127.0.0.1:${CG_PORT_MONGO:-27018}:27017"
     volumes:
@@ -495,6 +497,34 @@ services:
       kafka: { condition: service_healthy }
       mongodb: { condition: service_healthy }
       collector: { condition: service_started }
+
+  # ================= Phase 4: dashboard =================
+  # Read-only MongoDB user, no Docker socket, local port only. Replay artifacts mounted read-only.
+  dashboard:
+    build: ./dashboard
+    image: clusterguard/dashboard:1
+    container_name: cg-dashboard
+    hostname: dashboard
+    networks: [cg_net]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${CG_PORT_DASHBOARD:-8501}:8501"
+    environment:
+      CG_MONGO_URI: mongodb://${CG_MONGO_DASH_USER:-cg_dash}:${CG_MONGO_DASH_PASSWORD:?set in .env}@mongodb:27017/${CG_MONGO_DB:-clusterguard}?authSource=${CG_MONGO_DB:-clusterguard}
+      CG_MONGO_DB: ${CG_MONGO_DB:-clusterguard}
+      CG_DASH_MODE: live
+    volumes:
+      - ./results:/cg/results:ro
+      - ./models/if-v1/manifest.json:/cg/models/if-v1/manifest.json:ro
+    mem_limit: 384m
+    cpus: 1.0
+    labels: { cg.cpu_limit: "1.0" }
+    depends_on:
+      mongodb: { condition: service_healthy }
 
 networks:
   cg_net:

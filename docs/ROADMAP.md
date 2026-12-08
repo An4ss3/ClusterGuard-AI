@@ -28,3 +28,13 @@ Each phase ends when its acceptance criteria pass with real commands. If a phase
 | Streaming latency too high for live demo | Window 30 s / slide 10 s; demo injections of 180 s |
 | Not enough time for long runs | `train-01` recorded overnight Monday |
 | Spark `--packages` download fails during demo | Ivy cache volume populated in Phase 0 |
+
+## Progress (updated 2026-12-08 01:15 UTC)
+
+| Phase | Status | Record |
+|-------|--------|--------|
+| 0 Bootstrap | done 2026-12-06 | README, smoke_test.ps1 |
+| 1 Ingestion + streaming | done 2026-12-07 | docs/PHASE1_VERIFICATION.md |
+| 2 Detection + experiments | done 2026-12-08 00:30 (train-01, calib-03, test-01) | docs/PHASE2_ML_VERIFICATION.md |
+| 3 Dashboard (merged with demo integration as Phase 4) | done 2026-12-08 01:15 | docs/PHASE4_UI_VERIFICATION.md, docs/DEMO_GUIDE.md |
+| 4 Delivery: report, slides, backup video, rehearsal | next (Tue 8 – Wed 9) | – |

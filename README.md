@@ -3,7 +3,7 @@
 AIOps platform for a local Hadoop/Spark/Kafka cluster: metrics collector → Kafka → Spark Structured Streaming → rules + Isolation Forest → MongoDB → Streamlit.
 ENSA Fès, 3IACN, Big Data Analytics.
 
-Status: **Phase 2 done** (Isolation Forest + rules, independent evaluation `test-01`, live detector). See `docs/PHASE2_ML_VERIFICATION.md`, `docs/PHASE1_VERIFICATION.md` and `docs/ROADMAP.md`. Before any publication: `docs/PUBLICATION_CHECKLIST.md`.
+Status: **Phase 4 done**: live dashboard (LIVE + REPLAY), demo script, independent evaluation `test-01`, live detector. See `docs/DEMO_GUIDE.md`, `docs/PHASE4_UI_VERIFICATION.md`, `docs/PHASE2_ML_VERIFICATION.md`, `docs/PHASE1_VERIFICATION.md`. Before any publication: `docs/PUBLICATION_CHECKLIST.md`. License: MIT (see `LICENSE`, `NOTICE`).
 
 ## Stack
 
@@ -32,6 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke_phase1.ps1            # P
 | YARN ResourceManager | http://127.0.0.1:8088 |
 | Spark master | http://127.0.0.1:8090 |
 | Kafka (host clients) | 127.0.0.1:9094 (in containers: `kafka:29092`) |
+| ClusterGuard dashboard | http://127.0.0.1:8501 (`?mode=replay` for the historical test-01 replay) |
 | MongoDB (host clients) | `mongodb://cg_app:<pwd>@127.0.0.1:27018/clusterguard?authSource=clusterguard` |
 
 ## Workloads
@@ -52,6 +53,17 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke_phase1.ps1            # P
 .\.venv\Scripts\python scripts\evidence.py timeline namenode live_datanodes --minutes 10
 .\.venv\Scripts\python scripts\record_normal.py --run-id train-02 --split train --minutes 45
 ```
+
+## Dashboard and demo (Phase 4)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\create_dash_user.ps1   # once, on an existing MongoDB volume (read-only user cg_dash)
+docker compose up -d dashboard                                           # http://127.0.0.1:8501
+powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Step preflight   # also: dashboard, datanode, cpu, kafka, verify, cleanup, replay
+```
+
+REPLAY without the cluster (no Docker, no MongoDB): `scripts\demo.ps1 -Step replay`, or `cd dashboard; ..\.venv\Scripts\streamlit run app.py`
+with `CG_DASH_MODE=replay`. Host packages for the dashboard and tests: `pip install streamlit==1.68.0 plotly==7.2.0 pandas==3.1.2 playwright==1.65.3`.
 
 ## Operations
 
@@ -78,6 +90,8 @@ app/cg/                  collector, writer, Kafka workload (image clusterguard/a
 streaming/               Spark Structured Streaming job
 infra/docker-proxy/      read-only Docker API allow-list
 scripts/                 smoke tests, injector, recorder, evidence tools
+dashboard/               Streamlit dashboard (LIVE / REPLAY), image clusterguard/dashboard:1
+results/                 frozen evaluation artifacts, dataset manifest, replay export
 tests/                   unit tests (pytest) and Spark batch check
 docs/                    requirements, architecture, roadmap, experimental protocol
 ```

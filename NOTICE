@@ -1,0 +1,21 @@
+ClusterGuard AI
+Copyright (c) 2026 An4ss3. Original code and documentation licensed under the MIT License (see LICENSE).
+
+This repository contains only original code and configuration. No third-party source code,
+binary, image or dataset is redistributed. The following components are downloaded at
+runtime (Docker images, pip packages) and remain under their own licenses:
+
+- Apache Hadoop 3.4.3, Apache Spark 3.5.5 and spark-sql-kafka-0-10 connector, Apache Kafka and
+  Apache ZooKeeper (Confluent Platform images 7.5.0): Apache License 2.0. Confluent images are also
+  subject to Confluent's image terms.
+- MongoDB 8 server: Server Side Public License v1 (used unmodified, not offered as a service).
+- HAProxy 2.8: GPL-2.0 (configuration file only in this repository).
+- Python 3.11 base image: PSF License and the licenses of the bundled Debian packages.
+- kafka-python, pymongo, requests: Apache-2.0. scikit-learn, numpy, scipy, joblib, threadpoolctl,
+  pandas: BSD-3-Clause (numpy also bundles permissive licenses). matplotlib: matplotlib license
+  (PSF-based). Streamlit, pyarrow: Apache-2.0. Plotly (plotly.py): MIT. pytest: MIT. Playwright (Python,
+  test tool only): Apache-2.0. Gitleaks (audit tool): MIT.
+
+infra/hadoop/*.xml use standard Apache Hadoop configuration properties taken from the
+configuration validated in the ENSA Fes Big Data Analytics practical labs (TP-Hadoop).
+These are configuration values, not copyrightable code; the course labs are credited here.

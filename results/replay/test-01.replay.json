@@ -1,0 +1,11 @@
+{
+  "run_id": "test-01",
+  "source_file": "data/experiments/test-01/features.jsonl.gz",
+  "source_sha256": "e9072e24b8e51d5d15e01032e1c4bdd3e4443b29166a4d934ae2d0a19358a1ac",
+  "rows": 52312,
+  "series": 198,
+  "windows": 265,
+  "first_window": "2026-12-07T23:26:20Z",
+  "last_window": "2026-12-08T00:10:20Z",
+  "note": "historical recorded data; values rounded to 3 decimals; subset of series for the dashboard"
+}

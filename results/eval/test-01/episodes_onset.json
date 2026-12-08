@@ -1,0 +1,193 @@
+{
+  "run_id": "test-01",
+  "lookback_s": 60.0,
+  "reproduces_metrics_json": true,
+  "definitions": "python scripts/episode_onset.py --run-id test-01",
+  "summary": {
+    "rules": {
+      "episodes": 6,
+      "covered": 6,
+      "post_onset_detected": 6
+    },
+    "ml": {
+      "episodes": 6,
+      "covered": 6,
+      "post_onset_detected": 5
+    },
+    "combined": {
+      "episodes": 6,
+      "covered": 6,
+      "post_onset_detected": 6
+    }
+  },
+  "episodes": [
+    {
+      "scenario": "kafka-lag",
+      "t_inject": "2026-12-07T23:32:10.455000+00:00",
+      "duration_s": 121,
+      "rules_fast": {
+        "coverage_delay_s": null,
+        "post_onset_delay_s": null,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 71.489,
+        "post_onset_delay_s": 71.489,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 50.999,
+        "post_onset_delay_s": 50.999,
+        "active_before_onset": false
+      },
+      "combined": {
+        "coverage_delay_s": 50.999,
+        "post_onset_delay_s": 50.999
+      },
+      "rules": {
+        "coverage_delay_s": 71.489,
+        "post_onset_delay_s": 71.489
+      }
+    },
+    {
+      "scenario": "cpu",
+      "t_inject": "2026-12-07T23:38:19.442000+00:00",
+      "duration_s": 180,
+      "rules_fast": {
+        "coverage_delay_s": null,
+        "post_onset_delay_s": null,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 72.447,
+        "post_onset_delay_s": 72.447,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 3.24,
+        "post_onset_delay_s": null,
+        "active_before_onset": true
+      },
+      "combined": {
+        "coverage_delay_s": 3.24,
+        "post_onset_delay_s": 72.447
+      },
+      "rules": {
+        "coverage_delay_s": 72.447,
+        "post_onset_delay_s": 72.447
+      }
+    },
+    {
+      "scenario": "datanode",
+      "t_inject": "2026-12-07T23:45:21.459000+00:00",
+      "duration_s": 121,
+      "rules_fast": {
+        "coverage_delay_s": 3.541,
+        "post_onset_delay_s": 3.541,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 39.826,
+        "post_onset_delay_s": 39.826,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 49.838,
+        "post_onset_delay_s": 49.838,
+        "active_before_onset": false
+      },
+      "combined": {
+        "coverage_delay_s": 3.541,
+        "post_onset_delay_s": 3.541
+      },
+      "rules": {
+        "coverage_delay_s": 3.541,
+        "post_onset_delay_s": 3.541
+      }
+    },
+    {
+      "scenario": "kafka-lag",
+      "t_inject": "2026-12-07T23:51:32.335000+00:00",
+      "duration_s": 151,
+      "rules_fast": {
+        "coverage_delay_s": null,
+        "post_onset_delay_s": null,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 68.962,
+        "post_onset_delay_s": 68.962,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 58.966,
+        "post_onset_delay_s": 58.966,
+        "active_before_onset": false
+      },
+      "combined": {
+        "coverage_delay_s": 58.966,
+        "post_onset_delay_s": 58.966
+      },
+      "rules": {
+        "coverage_delay_s": 68.962,
+        "post_onset_delay_s": 68.962
+      }
+    },
+    {
+      "scenario": "cpu",
+      "t_inject": "2026-12-07T23:58:14.515000+00:00",
+      "duration_s": 151,
+      "rules_fast": {
+        "coverage_delay_s": null,
+        "post_onset_delay_s": null,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 77.004,
+        "post_onset_delay_s": 77.004,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 57.014,
+        "post_onset_delay_s": 57.014,
+        "active_before_onset": false
+      },
+      "combined": {
+        "coverage_delay_s": 57.014,
+        "post_onset_delay_s": 57.014
+      },
+      "rules": {
+        "coverage_delay_s": 77.004,
+        "post_onset_delay_s": 77.004
+      }
+    },
+    {
+      "scenario": "datanode",
+      "t_inject": "2026-12-08T00:04:47.813000+00:00",
+      "duration_s": 121,
+      "rules_fast": {
+        "coverage_delay_s": 2.187,
+        "post_onset_delay_s": 2.187,
+        "active_before_onset": false
+      },
+      "rules_window": {
+        "coverage_delay_s": 43.471,
+        "post_onset_delay_s": 43.471,
+        "active_before_onset": false
+      },
+      "ml": {
+        "coverage_delay_s": 53.461,
+        "post_onset_delay_s": 53.461,
+        "active_before_onset": false
+      },
+      "combined": {
+        "coverage_delay_s": 2.187,
+        "post_onset_delay_s": 2.187
+      },
+      "rules": {
+        "coverage_delay_s": 2.187,
+        "post_onset_delay_s": 2.187
+      }
+    }
+  ]
+}

@@ -35,10 +35,17 @@ Expected output: `AUDIT: no findings`.
 
 No secret was found, so no credential rotation or history rewrite is required.
 
+## 2b. History rewrite, 2026-12-08 (authorized by the owner)
+
+Author and committer metadata set to `An4ss3 <202443320+An4ss3@users.noreply.github.com>` (verified: same address on the owner's other
+local repositories, and the GitHub API maps id 202443320 to `An4ss3`). Personal data removed from all historical versions of the two affected
+documents. Dates, messages and order are kept, and the final tree is identical. Mapping: 5daa3f0→92151a7, 608188b→7ec566c, 976ebea→e581123,
+9a79684→8f43ac9. Backup bundle: `~/ClusterGuard-backups/` (outside the repository, never a remote). Audit after the rewrite: **no findings**.
+
 ## 3. Decisions to take before publishing (manual)
 
-1. **Author e-mail.** Both commits carry a personal Gmail address. If it should not be public, set a GitHub no-reply address for future commits (`git config user.email <id>+<user>@users.noreply.github.com`). Changing the two existing commits requires a history rewrite. That is reversible on a local clone, but it changes the hashes and needs your explicit approval.
-2. **Project license.** No `LICENSE` file has been added yet. Choose one (for example MIT or Apache-2.0) and confirm it with the course requirements.
+1. ~~**Author e-mail.**~~ Done (§2b). Both commits carry a personal Gmail address. If it should not be public, set a GitHub no-reply address for future commits (`git config user.email <id>+<user>@users.noreply.github.com`). Changing the two existing commits requires a history rewrite. That is reversible on a local clone, but it changes the hashes and needs your explicit approval.
+2. ~~**Project license.**~~ MIT added (`LICENSE`), third-party notices in `NOTICE`. Still to check: whether course rules restrict publishing coursework.
 3. **Reused lab material.** `infra/hadoop/*.xml` derive from the TP-Hadoop lab configuration: the standard Apache Hadoop properties `fs.defaultFS`, `dfs.replication`, the MapReduce/YARN classpath settings and the env whitelist. No code or data from TP-Spark or TP-classification is included. The Kafka listener settings follow the pattern of the TP-classification compose file. Check with the instructor whether the lab statements, which are not included, impose redistribution conditions. Credit the lab in the README in any case.
 4. **Academic documents.** The report and slides are not in this repository. Keep it that way unless the school allows publishing them.
 
@@ -63,7 +70,9 @@ The repository contains only configuration and original code; no image or binary
 ## 5. Final steps (only after approval)
 
 - [ ] `scripts\publication_audit.ps1` reports no findings on the final commit
-- [ ] decisions in §3 taken
+- [ ] decisions in §3 taken (remaining: course publication rules)
+- [ ] `docs/screenshots/*.png` re-checked visually for personal data (current set: dashboard content only, scanned for secrets and paths)
+- [ ] delete the local backup bundle in `~/ClusterGuard-backups/` once the published history is confirmed (it contains the old metadata)
 - [ ] `git status` clean, `.env` absent from `git ls-files`
 - [ ] README credits the course labs and lists the requirements
 - [ ] create the remote as **private** first, push, inspect the remote file list in the web UI, then decide on visibility

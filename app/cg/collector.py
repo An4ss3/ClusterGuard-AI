@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import signal
 import threading
 import time
@@ -30,6 +31,7 @@ from cg.common import (STATUS_COLLECTOR_ERROR, STATUS_HTTP_ERROR, STATUS_MALFORM
 log = logging.getLogger("collector")
 
 MB = 1024 * 1024
+TEMP_NAME = re.compile(r"^[0-9a-f]{12}_")
 
 
 class ScrapeError(Exception):
@@ -336,7 +338,7 @@ class Collector:
         def one(c):
             name = c["Names"][0].lstrip("/")
             labels = c.get("Labels") or {}
-            if labels.get("cg.monitor") == "false":
+            if labels.get("cg.monitor") == "false" or TEMP_NAME.match(name):   # compose recreate: <id>_<name>
                 return None
             state = c.get("State")
             ms = []

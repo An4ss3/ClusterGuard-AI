@@ -23,6 +23,7 @@ from cg.mlmodel import explain
 
 SEVERITY_ORDER = {"info": 0, "warning": 1, "critical": 2}
 ML_STREAK = 2
+FAST_EXPIRE_S = 60      # a fast condition whose entity stops reporting (container removed) is dropped
 CLEAR_WINDOWS = 2
 
 ML_CAUSE = {
@@ -132,6 +133,9 @@ class DetectorCore:
 
     # ------------------------------------------------------------ inputs
     def process_window(self, window_start: datetime, idx: dict, available_at: datetime):
+        for key, h in list(self.fast_active.items()):
+            if (available_at - h["_seen"]).total_seconds() > FAST_EXPIRE_S:
+                del self.fast_active[key]
         hits = rules.evaluate_window(idx, self.hist, self.rule_params)
         self.hist = (self.hist + [rules.window_state(idx, self.rule_params)])[-5:]
         ml_out, events, signalled = {}, [], set()
@@ -168,7 +172,7 @@ class DetectorCore:
         if key is None:
             return []
         if hit is not None:
-            self.fast_active[key] = hit
+            self.fast_active[key] = {**hit, "_seen": available_at}
             return [self._signal(hit["subsystem"], "rule", available_at, event_ts, hit=hit)]
         self.fast_active.pop(key, None)
         return []

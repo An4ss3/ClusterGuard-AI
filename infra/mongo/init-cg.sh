@@ -7,6 +7,9 @@ const dbName = "${CG_MONGO_DB}";
 const cg = db.getSiblingDB(dbName);
 cg.createUser({ user: "${CG_MONGO_APP_USER}", pwd: "${CG_MONGO_APP_PASSWORD}",
                 roles: [{ role: "readWrite", db: dbName }] });
+if ("${CG_MONGO_DASH_USER}" !== "") {
+  cg.createUser({ user: "${CG_MONGO_DASH_USER}", pwd: "${CG_MONGO_DASH_PASSWORD}", roles: [{ role: "read", db: dbName }] });
+}
 
 cg.createCollection("metrics");
 cg.metrics.createIndex({ ts: 1 }, { expireAfterSeconds: 172800 });

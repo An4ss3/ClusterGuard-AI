@@ -51,6 +51,9 @@ if ($literal) { $literal | ForEach-Object { Finding "connection string with lite
 Write-Host "  (commit author metadata is reported below; it is not checked automatically)"
 
 Write-Host "== Commit metadata"
+$mails = git log --all --format="%ae%n%ce" | Sort-Object -Unique
+$bad = $mails | Where-Object { $_ -notmatch '@users\.noreply\.github\.com$' }
+if ($bad) { Finding "$(@($bad).Count) author/committer address(es) are not GitHub no-reply addresses" } else { Ok "all author/committer addresses are GitHub no-reply ($(@($mails).Count) distinct)" }
 git log --all --format="  %h %an <%ae> %ad" --date=short | Sort-Object -Unique
 
 Write-Host ""

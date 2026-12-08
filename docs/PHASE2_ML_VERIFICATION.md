@@ -138,6 +138,8 @@ The fast rules are availability rules, so they do not apply to CPU or lag incide
 
 \* **CPU episode 1 is not a genuine fast ML detection.** The compute score was already above the threshold from 23:37:10, about 70 s *before* the injection at 23:38:19. That opened an ML false-alarm incident at 23:37:21 (score 0.526 vs threshold 0.517), and the signal simply continued into the incident. The clean ML delay for CPU is the second episode: +57 s.
 
+Two definitions of episode detection (`results/eval/test-01/episodes_onset.json`, Phase 4): *coverage* (table above) and *post-onset*, which does not credit a method already alerting before the injection. Under post-onset, IF detects **5/6** episodes (CPU episode 1 is not counted) and the hybrid detector's CPU-1 delay is 72 s (R4). Rules: 6/6 under both.
+
 False-alarm incidents during normal traffic: **rules 0**; **Isolation Forest 1** (the one above), i.e. 2.8 per hour over 21 min of normal time. That rate rests on a single event, so it is a very rough figure.
 
 ### Reading of the results
