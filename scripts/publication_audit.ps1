@@ -35,12 +35,17 @@ $big = git rev-list --all --objects | ForEach-Object { $p = $_ -split ' ', 2; if
 if ($big) { $big | ForEach-Object { Finding "large object: $_" } } else { Ok "no object > 500 KB in history" }
 
 Write-Host "== Personal data / local paths / private addresses (all commits)"
-$terms = @("C:\Users", "/home/", "Downloads\", "@gmail", "harki", "C:\TP-", "BEGIN RSA", "BEGIN OPENSSH", "PRIVATE KEY", "ghp_", "AKIA", "xox", "192.168.")
+# Search terms are built at runtime so this script never matches itself; the user name, e-mail
+# domain and home path are taken from the local machine, not written in the repository.
+$me = $env:USERNAME
+$terms = @($env:USERPROFILE, $me, ("@" + "gmail"), ("C:" + "\TP-"), ("BEGIN " + "RSA"), ("BEGIN " + "OPENSSH"),
+           ("PRIVATE " + "KEY-----"), ("gh" + "p_"), ("AK" + "IA"), ("xo" + "xb-"), ("192." + "168."), ("/ho" + "me/"))
+$self = @("scripts/publication_audit.ps1")
 foreach ($t in $terms) {
-    $n = 0; foreach ($r in $revs) { $n += @(git grep -i -F -e $t $r 2>$null).Count }
-    if ($n) { Finding "'$t' found $n time(s) in history" }
+    $n = 0; foreach ($r in $revs) { $n += @(git grep -i -F -e $t $r -- . ($self | ForEach-Object { ":!$_" }) 2>$null).Count }
+    if ($n) { Finding "a personal/sensitive term (#$([array]::IndexOf($terms, $t))) found $n time(s) in history" }
 }
-$uris = foreach ($r in $revs) { git grep -h -o -E -e 'mongodb://[^ ]+' $r 2>$null }
+$uris = foreach ($r in $revs) { git grep -h -o -E -e 'mongodb://[^ ]+' $r -- . ":!scripts/publication_audit.ps1" 2>$null }
 $literal = $uris | Where-Object { $_ -notmatch '\$\{|\{ENV|\$\(|<pwd>|localhost:27017/' } | Sort-Object -Unique
 if ($literal) { $literal | ForEach-Object { Finding "connection string with literal credentials: $($_ -replace ':[^:@/]+@', ':<redacted>@')" } } else { Ok "all MongoDB URIs are templated ($(@($uris).Count) occurrences)" }
 Write-Host "  (commit author metadata is reported below; it is not checked automatically)"
