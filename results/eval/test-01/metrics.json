@@ -1,0 +1,432 @@
+{
+  "run_id": "test-01",
+  "split": "test",
+  "status": "recorded",
+  "model_version": "if-v1",
+  "artifact_sha256": "fdf55732f849dbe89eeb813d61c7c79fd4fc1314a0016e1e2391f8549186c954",
+  "thresholds": {
+    "compute": 0.5166976380414061,
+    "hdfs": 0.7222591417350651,
+    "kafka": 0.6204291027949062
+  },
+  "rules_params": {
+    "R2_min_consecutive": 2,
+    "R2_threshold": 5,
+    "R4_cpu_limit_pct": 85.0,
+    "R4_min_consecutive": 2,
+    "R6_lag_max": 1000,
+    "R6_rising_windows": 3,
+    "R6_rising_min_lag": 100
+  },
+  "dataset": {
+    "windows": 265,
+    "normal": 127,
+    "anomalous": 102,
+    "transition_excluded": 36,
+    "injections": 6,
+    "raw_availability_events": 28413,
+    "normal_time_h": 0.353
+  },
+  "window_level": {
+    "rules": {
+      "tp": 83,
+      "fp": 0,
+      "fn": 19,
+      "tn": 127,
+      "precision": 1.0,
+      "recall": 0.8137254901960784,
+      "f1": 0.8972972972972973,
+      "fpr": 0.0,
+      "recall_by_scenario": {
+        "cpu": 0.6923076923076923,
+        "datanode": 0.9666666666666667,
+        "kafka-lag": 0.8181818181818182
+      },
+      "anomalous_windows_by_scenario": {
+        "cpu": 39,
+        "datanode": 30,
+        "kafka-lag": 33
+      }
+    },
+    "ml": {
+      "tp": 81,
+      "fp": 12,
+      "fn": 21,
+      "tn": 115,
+      "precision": 0.8709677419354839,
+      "recall": 0.7941176470588235,
+      "f1": 0.8307692307692308,
+      "fpr": 0.09448818897637795,
+      "recall_by_scenario": {
+        "cpu": 0.9743589743589743,
+        "datanode": 0.36666666666666664,
+        "kafka-lag": 0.9696969696969697
+      },
+      "anomalous_windows_by_scenario": {
+        "cpu": 39,
+        "datanode": 30,
+        "kafka-lag": 33
+      }
+    },
+    "combined": {
+      "tp": 99,
+      "fp": 12,
+      "fn": 3,
+      "tn": 115,
+      "precision": 0.8918918918918919,
+      "recall": 0.9705882352941176,
+      "f1": 0.9295774647887325,
+      "fpr": 0.09448818897637795,
+      "recall_by_scenario": {
+        "cpu": 0.9743589743589743,
+        "datanode": 0.9666666666666667,
+        "kafka-lag": 0.9696969696969697
+      },
+      "anomalous_windows_by_scenario": {
+        "cpu": 39,
+        "datanode": 30,
+        "kafka-lag": 33
+      }
+    },
+    "ml_alert(2 consecutive)": {
+      "tp": 73,
+      "fp": 6,
+      "fn": 29,
+      "tn": 121,
+      "precision": 0.9240506329113924,
+      "recall": 0.7156862745098039,
+      "f1": 0.8066298342541436,
+      "fpr": 0.047244094488188976,
+      "recall_by_scenario": {
+        "cpu": 0.9487179487179487,
+        "datanode": 0.2,
+        "kafka-lag": 0.9090909090909091
+      },
+      "anomalous_windows_by_scenario": {
+        "cpu": 39,
+        "datanode": 30,
+        "kafka-lag": 33
+      }
+    }
+  },
+  "ml_window_level_by_subsystem": {
+    "compute": {
+      "tp": 38,
+      "fp": 11,
+      "fn": 1,
+      "tn": 116,
+      "precision": 0.7755102040816326,
+      "recall": 0.9743589743589743,
+      "f1": 0.8636363636363635,
+      "fpr": 0.08661417322834646
+    },
+    "hdfs": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 19,
+      "tn": 127,
+      "precision": 1.0,
+      "recall": 0.36666666666666664,
+      "f1": 0.5365853658536585,
+      "fpr": 0.0
+    },
+    "kafka": {
+      "tp": 32,
+      "fp": 1,
+      "fn": 1,
+      "tn": 126,
+      "precision": 0.9696969696969697,
+      "recall": 0.9696969696969697,
+      "f1": 0.9696969696969697,
+      "fpr": 0.007874015748031496
+    }
+  },
+  "episodes": [
+    {
+      "id": "inj-20261207T233210Z-kafka-lag-3f3b",
+      "scenario": "kafka-lag",
+      "t_inject": "2026-12-07T23:32:10.455000+00:00",
+      "t_restore": "2026-12-07T23:34:11.922000+00:00",
+      "duration_s": 121.467,
+      "params": {
+        "duration_s": 120,
+        "workers": null,
+        "mode": "slow",
+        "delay_ms": 200
+      },
+      "rules_fast": {
+        "detected": false,
+        "detected_expected_subsystem": false,
+        "delay_s": null,
+        "first_rule": null
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 71.489,
+        "first_rule": "R6"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 71.489,
+        "first_rule": "R6"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 50.999,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 50.999,
+        "first_rule": null
+      },
+      "incident_resolved_after_restore_s": 79.893,
+      "recovered_probe_after_restore_s": 5.051
+    },
+    {
+      "id": "inj-20261207T233817Z-cpu-be7c",
+      "scenario": "cpu",
+      "t_inject": "2026-12-07T23:38:19.442000+00:00",
+      "t_restore": "2026-12-07T23:41:19.806000+00:00",
+      "duration_s": 180.364,
+      "params": {
+        "duration_s": 180,
+        "workers": 4,
+        "mode": null,
+        "delay_ms": null
+      },
+      "rules_fast": {
+        "detected": false,
+        "detected_expected_subsystem": false,
+        "delay_s": null,
+        "first_rule": null
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 72.447,
+        "first_rule": "R4"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 72.447,
+        "first_rule": "R4"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 3.24,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 3.24,
+        "first_rule": null
+      },
+      "incident_resolved_after_restore_s": 81.592,
+      "recovered_probe_after_restore_s": 1.564
+    },
+    {
+      "id": "inj-20261207T234521Z-datanode-c109",
+      "scenario": "datanode",
+      "t_inject": "2026-12-07T23:45:21.459000+00:00",
+      "t_restore": "2026-12-07T23:47:22.167000+00:00",
+      "duration_s": 120.708,
+      "params": {
+        "duration_s": 120,
+        "workers": null,
+        "mode": null,
+        "delay_ms": null
+      },
+      "rules_fast": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 3.541,
+        "first_rule": "R3-fast"
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 39.826,
+        "first_rule": "R3"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 3.541,
+        "first_rule": "R3-fast"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 49.838,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 3.541,
+        "first_rule": "R3-fast"
+      },
+      "incident_resolved_after_restore_s": 79.161,
+      "recovered_probe_after_restore_s": 10.087
+    },
+    {
+      "id": "inj-20261207T235132Z-kafka-lag-04a8",
+      "scenario": "kafka-lag",
+      "t_inject": "2026-12-07T23:51:32.335000+00:00",
+      "t_restore": "2026-12-07T23:54:03.231000+00:00",
+      "duration_s": 150.896,
+      "params": {
+        "duration_s": 150,
+        "workers": null,
+        "mode": "pause",
+        "delay_ms": 200
+      },
+      "rules_fast": {
+        "detected": false,
+        "detected_expected_subsystem": false,
+        "delay_s": null,
+        "first_rule": null
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 68.962,
+        "first_rule": "R6"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 68.962,
+        "first_rule": "R6"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 58.966,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 58.966,
+        "first_rule": null
+      },
+      "incident_resolved_after_restore_s": 78.072,
+      "recovered_probe_after_restore_s": 10.038
+    },
+    {
+      "id": "inj-20261207T235813Z-cpu-b9d9",
+      "scenario": "cpu",
+      "t_inject": "2026-12-07T23:58:14.515000+00:00",
+      "t_restore": "2026-12-08T00:00:45.738000+00:00",
+      "duration_s": 151.223,
+      "params": {
+        "duration_s": 150,
+        "workers": 4,
+        "mode": null,
+        "delay_ms": null
+      },
+      "rules_fast": {
+        "detected": false,
+        "detected_expected_subsystem": false,
+        "delay_s": null,
+        "first_rule": null
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 77.004,
+        "first_rule": "R4"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 77.004,
+        "first_rule": "R4"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 57.014,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 57.014,
+        "first_rule": null
+      },
+      "incident_resolved_after_restore_s": 75.561,
+      "recovered_probe_after_restore_s": 2.021
+    },
+    {
+      "id": "inj-20261208T000447Z-datanode-345d",
+      "scenario": "datanode",
+      "t_inject": "2026-12-08T00:04:47.813000+00:00",
+      "t_restore": "2026-12-08T00:06:48.462000+00:00",
+      "duration_s": 120.649,
+      "params": {
+        "duration_s": 120,
+        "workers": null,
+        "mode": null,
+        "delay_ms": null
+      },
+      "rules_fast": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 2.187,
+        "first_rule": "R3-fast"
+      },
+      "rules_window": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 43.471,
+        "first_rule": "R3"
+      },
+      "rules": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 2.187,
+        "first_rule": "R3-fast"
+      },
+      "ml": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 53.461,
+        "first_rule": null
+      },
+      "combined": {
+        "detected": true,
+        "detected_expected_subsystem": true,
+        "delay_s": 2.187,
+        "first_rule": "R3-fast"
+      },
+      "incident_resolved_after_restore_s": 82.813,
+      "recovered_probe_after_restore_s": 10.107
+    }
+  ],
+  "false_alarm_incidents_in_normal_time": {
+    "ml": [
+      {
+        "id": "compute|1796686580000",
+        "subsystem": "compute",
+        "detected_at": "2026-12-07T23:37:21.837000+00:00",
+        "rules": [],
+        "method": "ml",
+        "ml_max_score": 0.5261239827429397,
+        "probable_cause": "Unusual Spark worker CPU profile (outside the range learned from normal traffic); most deviating: docker/cg-spark-worker-2/cpu_limit_pct/min (z=1.62)"
+      }
+    ]
+  },
+  "false_alarm_incidents_per_hour": {
+    "ml": 2.8346456692913384
+  }
+}

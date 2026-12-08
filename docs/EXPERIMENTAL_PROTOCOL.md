@@ -76,3 +76,15 @@ Reporting rules:
 - Hard cap 300 s per injection; restore runs in `finally` and on Ctrl-C.
 - `scripts/inject.py --restore-all` brings every allow-listed target back (start, unpause, `pkill -x yes`).
 - No `docker rm`, no volume deletion, no change to non-`cg-*` containers.
+
+## 7. Implementation decisions and deviations (Phase 2)
+
+All decisions below were fixed before `test-01` started (model frozen 23:24Z, test start 23:26Z). They were written down afterwards.
+
+- **Runs actually used:** train `train-01` (45 min), calibration `calib-03` (20 min; `calib-01` and `calib-02` were invalidated by host standby and never used), test `test-01` (6 injections, seed 2027). The Phase 1 trial injections and the `live-01` checks are not part of any metric.
+- **Calibration length:** 20 min of normal traffic instead of the "10 min normal + one injection per scenario" plan. The thresholds are chosen on normal data only, so calibration contains no incidents.
+- **Model:** one Isolation Forest per subsystem (compute, hdfs, kafka) with 4–5 features each (`app/cg/mlfeatures.py`), instead of a single 40-feature vector. Availability states are handled only by rules.
+- **IF threshold:** per subsystem, window FPR ≤ 1 % on `calib-03` (2nd-highest calibration score). IF alert = 2 consecutive windows above the threshold.
+- **Rules v1.1:** R2 > 5 under-replicated blocks, and the R6 "rising" branch requires lag > 100. Both were changed on `calib-03` because the v1 thresholds fired on normal traffic (window overlap repeats single blips). Fast availability rules on raw events: R3 (container up = 0), R1 (live_datanodes < 2), R5 (alive_workers < 2), EP (endpoint unavailable for 2 cycles).
+- **Transition label:** (t_restore, max(t_restore + 60 s, t_recovered)].
+- **Seeds:** the 3-seed robustness check (§3) was not run because of time.

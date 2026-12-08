@@ -230,6 +230,15 @@ def docker_container_metrics(name: str, stats: dict, now: float, prev: dict, nan
     return out
 
 
+def cpu_limit_nano(labels: dict) -> int:
+    """CPU limit in nano-CPUs from label cg.cpu_limit (e.g. "2.0"); 0 = no limit / unknown."""
+    try:
+        v = float((labels or {}).get("cg.cpu_limit", "0"))
+    except ValueError:
+        return 0
+    return int(v * 1e9) if v > 0 else 0
+
+
 def kafka_lag(end_offsets: dict, committed: dict) -> dict | None:
     """end_offsets/committed: partition -> offset. Returns None when the group has no
     committed offset at all (lag undefined, not 0). Partitions without a commit count
@@ -344,14 +353,15 @@ class Collector:
                         self.prev.pop(k, None)
                 return ("docker", name, ms, STATUS_OK, None)   # not scraped: no endpoint_up
 
+            # CPU limit comes from the compose label cg.cpu_limit (part of the list response),
+            # so the collector never needs /containers/{id}/json (which exposes Env / config).
+            nano = cpu_limit_nano(labels)
+
             def fetch():
-                info = self.get_json(f"{self.docker_url}/containers/{c['Id']}/json")
-                nano = (info.get("HostConfig") or {}).get("NanoCpus") or 0
                 stats = self.get_json(f"{self.docker_url}/containers/{c['Id']}/stats",
                                       params={"stream": "false", "one-shot": "true"})
                 with self.prev_lock:
                     m = docker_container_metrics(name, stats, now, self.prev, nano)
-                m.append((name, "restart_count", info.get("RestartCount", 0), "count"))
                 return ms + m
             return self.scrape("docker", name, fetch)
 

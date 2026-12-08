@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence import ENV, ROOT, mongo_db  # noqa: E402
 from inject import ALLOW, lag_state, nn_state  # noqa: E402
+from keepawake import SuspendDetector, keep_awake, release  # noqa: E402
 
 LEVELS = [0.6, 0.8, 1.0, 1.0, 1.2, 1.4, 1.6]
 BLOCK_S = 300
@@ -102,7 +103,14 @@ def set_intensity(level: float, ttl_s: int):
 def export(db, run_id, start, end, violations, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     feats = list(db.features.find({"window_start": {"$gte": start}, "window_end": {"$lte": end}, "source": {"$ne": "test"}}, {"kafka": 0}))
-    bad = [(datetime.fromisoformat(v["t"]), v) for v in violations]
+    bad = []
+    for v in violations:
+        t1 = datetime.fromisoformat(v["t"])
+        t0 = datetime.fromisoformat(v.get("gap_start", v["t"]))
+        while t0 <= t1:
+            bad.append((t0, v))
+            t0 += timedelta(seconds=10)
+        bad.append((t1, v))
     n_contaminated = 0
     for f in feats:
         f["contaminated"] = any(f["window_start"] - timedelta(seconds=30) <= t <= f["window_end"] + timedelta(seconds=30)
@@ -123,6 +131,8 @@ def export(db, run_id, start, end, violations, out_dir: Path) -> dict:
             raw_n += 1
 
     windows = sorted({f["window_start"] for f in feats})
+    gaps = [(a.isoformat(), b.isoformat()) for a, b in zip(windows, windows[1:]) if (b - a).total_seconds() != 10]
+    expected_n = max(0, int(((end - start).total_seconds() - 30) // 10))
     series = defaultdict(set)
     for f in feats:
         series[(f["source"], f["entity"], f["metric"])].add(f["window_start"])
@@ -132,7 +142,8 @@ def export(db, run_id, start, end, violations, out_dir: Path) -> dict:
         "run_id": run_id, "start": start.isoformat(), "end": end.isoformat(),
         "duration_min": round((end - start).total_seconds() / 60, 1),
         "raw_measurements": raw_n, "raw_duplicates_removed": dups,
-        "feature_rows": len(feats), "windows": expected_windows,
+        "feature_rows": len(feats), "windows": expected_windows, "windows_expected_from_duration": expected_n,
+        "window_gaps": gaps, "complete_run": not gaps and expected_windows >= expected_n - 2,
         "first_window": windows[0].isoformat() if windows else None,
         "last_window": windows[-1].isoformat() if windows else None,
         "series": len(series),
@@ -174,8 +185,16 @@ def main():
                                "intensity_schedule": schedule, "injections": [], "guard_violations": []})
     log(f"RUN {a.run_id} split={a.split} start={start.isoformat()} planned_end={planned_end.isoformat()} blocks={n_blocks}")
     violations, block_i, next_guard = [], -1, 0.0
+    log(f"keep-awake request: {keep_awake()}")
+    susp = SuspendDetector(20)
     try:
         while now() < planned_end:
+            gap = susp.tick()
+            if gap:
+                item = {"t": now().isoformat(), "violation": f"host suspended or loop frozen for {gap:.0f} s",
+                        "gap_start": (now() - timedelta(seconds=gap)).isoformat()}
+                violations.append(item)
+                log(f"GUARD VIOLATION {item['violation']}")
             elapsed = (now() - start).total_seconds()
             b = min(int(elapsed // BLOCK_S), n_blocks - 1)
             if b != block_i:
@@ -200,14 +219,24 @@ def main():
         log("aborted by user")
     finally:
         set_intensity(1.0, 5)
+        release()
     end = now()
+    gap = susp.tick()
+    if gap:
+        violations.append({"t": end.isoformat(), "violation": f"host suspended or loop frozen for {gap:.0f} s",
+                           "gap_start": (end - timedelta(seconds=gap)).isoformat()})
+        log(f"GUARD VIOLATION host suspended or loop frozen for {gap:.0f} s")
+        status = "invalid"
     log("waiting 60 s so that the last windows pass the watermark and reach MongoDB")
     time.sleep(60)
     summary = export(db, a.run_id, start, end, violations, ROOT / "data" / "experiments" / a.run_id)
     db.experiments.update_one({"run_id": a.run_id}, {"$set": {
         "status": status, "run_end": end, "intensity_schedule": schedule,
         "guard_violations": violations, "summary": summary}})
-    log(f"DONE status={status} summary: {json.dumps({k: summary[k] for k in ('duration_min', 'raw_measurements', 'feature_rows', 'windows', 'series', 'series_missing_some_windows', 'contaminated_rows', 'guard_violations')})}")
+    if not summary["complete_run"]:
+        status = "invalid"
+        db.experiments.update_one({"run_id": a.run_id}, {"$set": {"status": status}})
+    log(f"DONE status={status} summary: {json.dumps({k: summary[k] for k in ('duration_min', 'raw_measurements', 'feature_rows', 'windows', 'windows_expected_from_duration', 'complete_run', 'series', 'series_missing_some_windows', 'contaminated_rows', 'guard_violations')})}")
 
 
 if __name__ == "__main__":

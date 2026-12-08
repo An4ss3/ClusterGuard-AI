@@ -1,0 +1,528 @@
+[
+  {
+    "_id": "compute|1796686270000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:31:10+00:00",
+    "detected_at": "2026-12-07 23:32:11.404000+00:00",
+    "detected_by": [
+      "ml"
+    ],
+    "first_rule_at": null,
+    "first_ml_at": "2026-12-07 23:32:11.404000+00:00",
+    "first_fast_at": null,
+    "rules": [],
+    "types": [],
+    "targets": [],
+    "severity": "warning",
+    "window_count": 1,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.6121461522427996,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/min",
+          "z": 2.29
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+          "z": 1.4
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+          "z": 0.58
+        }
+      ]
+    },
+    "observed": {},
+    "last_signal_at": "2026-12-07 23:32:11.404000+00:00",
+    "resolved_at": "2026-12-07 23:32:31.452000+00:00",
+    "method": "ml",
+    "probable_cause": "Unusual Spark worker CPU profile (outside the range learned from normal traffic); most deviating: docker/cg-spark-worker-1/cpu_limit_pct/min (z=2.29)",
+    "recommendation": "Compare the CPU of both Spark workers; look for processes outside Spark on the busier worker."
+  },
+  {
+    "_id": "compute|1796686410000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:33:30+00:00",
+    "detected_at": "2026-12-07 23:34:31.822000+00:00",
+    "detected_by": [
+      "ml"
+    ],
+    "first_rule_at": null,
+    "first_ml_at": "2026-12-07 23:34:31.822000+00:00",
+    "first_fast_at": null,
+    "rules": [],
+    "types": [],
+    "targets": [],
+    "severity": "warning",
+    "window_count": 1,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.6729553110547545,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/min",
+          "z": 5.14
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/min",
+          "z": 2.55
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+          "z": 0.75
+        }
+      ]
+    },
+    "observed": {},
+    "last_signal_at": "2026-12-07 23:34:31.822000+00:00",
+    "resolved_at": "2026-12-07 23:34:51.892000+00:00",
+    "method": "ml",
+    "probable_cause": "Unusual Spark worker CPU profile (outside the range learned from normal traffic); most deviating: docker/cg-spark-worker-2/cpu_limit_pct/min (z=5.14)",
+    "recommendation": "Compare the CPU of both Spark workers; look for processes outside Spark on the busier worker."
+  },
+  {
+    "_id": "kafka|1796686320000",
+    "subsystem": "kafka",
+    "status": "resolved",
+    "start": "2026-12-07 23:32:00+00:00",
+    "detected_at": "2026-12-07 23:33:01.454000+00:00",
+    "detected_by": [
+      "ml",
+      "rule"
+    ],
+    "first_rule_at": "2026-12-07 23:33:21.944000+00:00",
+    "first_ml_at": "2026-12-07 23:33:01.454000+00:00",
+    "first_fast_at": null,
+    "rules": [
+      "R6"
+    ],
+    "types": [
+      "kafka_lag"
+    ],
+    "targets": [
+      "cg-workload-consumer/cg.workload.events"
+    ],
+    "severity": "warning",
+    "window_count": 14,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.6718102099502595,
+      "threshold": 0.6204291027949062,
+      "top_features": [
+        {
+          "feature": "kafka/cg-workload-consumer/cg.workload.events/lag/max",
+          "z": 26.51
+        },
+        {
+          "feature": "derived/cg-workload-consumer/cg.workload.events/consume_minus_produce_rate/avg",
+          "z": -15.97
+        },
+        {
+          "feature": "kafka/cg-workload-consumer/cg.workload.events/lag/change",
+          "z": 15.06
+        }
+      ]
+    },
+    "observed": {
+      "R6:lag.max": 2453.0,
+      "R6:rising_windows": 0
+    },
+    "last_signal_at": "2026-12-07 23:35:11.810000+00:00",
+    "resolved_at": "2026-12-07 23:35:31.815000+00:00",
+    "method": "both",
+    "probable_cause": "kafka_lag (cg-workload-consumer/cg.workload.events)",
+    "recommendation": "The workload consumer is falling behind the producer. Check consumer health and processing time; lag drains automatically once consumption recovers."
+  },
+  {
+    "_id": "compute|1796686580000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:36:20+00:00",
+    "detected_at": "2026-12-07 23:37:21.837000+00:00",
+    "detected_by": [
+      "ml"
+    ],
+    "first_rule_at": null,
+    "first_ml_at": "2026-12-07 23:37:21.837000+00:00",
+    "first_fast_at": null,
+    "rules": [],
+    "types": [],
+    "targets": [],
+    "severity": "warning",
+    "window_count": 2,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.5261239827429397,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/min",
+          "z": 1.62
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+          "z": 1.03
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+          "z": 0.63
+        }
+      ]
+    },
+    "observed": {},
+    "last_signal_at": "2026-12-07 23:37:31.828000+00:00",
+    "resolved_at": "2026-12-07 23:37:51.817000+00:00",
+    "method": "ml",
+    "probable_cause": "Unusual Spark worker CPU profile (outside the range learned from normal traffic); most deviating: docker/cg-spark-worker-2/cpu_limit_pct/min (z=1.62)",
+    "recommendation": "Compare the CPU of both Spark workers; look for processes outside Spark on the busier worker."
+  },
+  {
+    "_id": "compute|1796686640000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:37:20+00:00",
+    "detected_at": "2026-12-07 23:38:22.682000+00:00",
+    "detected_by": [
+      "ml",
+      "rule"
+    ],
+    "first_rule_at": "2026-12-07 23:39:31.889000+00:00",
+    "first_ml_at": "2026-12-07 23:38:22.682000+00:00",
+    "first_fast_at": null,
+    "rules": [
+      "R4"
+    ],
+    "types": [
+      "cpu_overload"
+    ],
+    "targets": [
+      "cg-spark-worker-1"
+    ],
+    "severity": "warning",
+    "window_count": 25,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.816522722483598,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/min",
+          "z": 416.2
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+          "z": 34.12
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/min",
+          "z": 4.27
+        }
+      ]
+    },
+    "observed": {
+      "R4:cpu_limit_pct.avg": 100.07275539114772,
+      "R4:consecutive_windows": 2
+    },
+    "last_signal_at": "2026-12-07 23:42:21.316000+00:00",
+    "resolved_at": "2026-12-07 23:42:41.398000+00:00",
+    "method": "both",
+    "probable_cause": "cpu_overload (cg-spark-worker-1)",
+    "recommendation": "A Spark worker is saturating its CPU limit. Look for runaway processes or oversized tasks on that worker; Spark tasks on it will slow down."
+  },
+  {
+    "_id": "hdfs|1796687125000",
+    "subsystem": "hdfs",
+    "status": "resolved",
+    "start": "2026-12-07 23:45:25+00:00",
+    "detected_at": "2026-12-07 23:45:25+00:00",
+    "detected_by": [
+      "rule",
+      "ml"
+    ],
+    "first_rule_at": "2026-12-07 23:45:25+00:00",
+    "first_ml_at": "2026-12-07 23:46:11.297000+00:00",
+    "first_fast_at": "2026-12-07 23:45:25+00:00",
+    "rules": [
+      "R3-fast",
+      "EP-fast",
+      "R3",
+      "R1-fast",
+      "R1",
+      "R2"
+    ],
+    "types": [
+      "container_down",
+      "service_unreachable",
+      "datanode_down",
+      "replication"
+    ],
+    "targets": [
+      "cg-datanode2",
+      "datanode2",
+      "namenode"
+    ],
+    "severity": "critical",
+    "window_count": 15,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.7341743669884914,
+      "threshold": 0.7222591417350651,
+      "top_features": [
+        {
+          "feature": "hdfs/datanode2/nn_last_contact_s/max",
+          "z": 113.11
+        },
+        {
+          "feature": "docker/cg-namenode/cpu_pct/avg",
+          "z": -0.48
+        },
+        {
+          "feature": "hdfs/namenode/total_load/avg",
+          "z": -0.4
+        }
+      ]
+    },
+    "observed": {
+      "R3:up": 0.0,
+      "EP:endpoint_up": 0.0,
+      "EP:status": "unavailable",
+      "EP:consecutive_cycles": 24,
+      "R3:up.min": 0,
+      "R1:live_datanodes": 1.0,
+      "R1:live_datanodes.min": 1.0,
+      "R1:dead_datanodes.max": 1.0,
+      "R2:under_replicated_blocks.max": 131.0,
+      "R2:consecutive_windows": 2
+    },
+    "last_signal_at": "2026-12-07 23:48:21.308000+00:00",
+    "resolved_at": "2026-12-07 23:48:41.328000+00:00",
+    "method": "both",
+    "probable_cause": "datanode_down (cg-datanode2, datanode2, namenode)",
+    "recommendation": "A DataNode is not live in the NameNode view. Check the DataNode container/process (docker ps, DataNode logs); data is still readable while replication >= 1."
+  },
+  {
+    "_id": "compute|1796687630000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:53:50+00:00",
+    "detected_at": "2026-12-07 23:54:51.394000+00:00",
+    "detected_by": [
+      "ml"
+    ],
+    "first_rule_at": null,
+    "first_ml_at": "2026-12-07 23:54:51.394000+00:00",
+    "first_fast_at": null,
+    "rules": [],
+    "types": [],
+    "targets": [],
+    "severity": "warning",
+    "window_count": 1,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.5620854576286064,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/min",
+          "z": 3.91
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+          "z": 0.63
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+          "z": -0.14
+        }
+      ]
+    },
+    "observed": {},
+    "last_signal_at": "2026-12-07 23:54:51.394000+00:00",
+    "resolved_at": "2026-12-07 23:55:11.282000+00:00",
+    "method": "ml",
+    "probable_cause": "Unusual Spark worker CPU profile (outside the range learned from normal traffic); most deviating: docker/cg-spark-worker-2/cpu_limit_pct/min (z=3.91)",
+    "recommendation": "Compare the CPU of both Spark workers; look for processes outside Spark on the busier worker."
+  },
+  {
+    "_id": "kafka|1796687490000",
+    "subsystem": "kafka",
+    "status": "resolved",
+    "start": "2026-12-07 23:51:30+00:00",
+    "detected_at": "2026-12-07 23:52:31.301000+00:00",
+    "detected_by": [
+      "ml",
+      "rule"
+    ],
+    "first_rule_at": "2026-12-07 23:52:41.297000+00:00",
+    "first_ml_at": "2026-12-07 23:52:31.301000+00:00",
+    "first_fast_at": null,
+    "rules": [
+      "R6"
+    ],
+    "types": [
+      "kafka_lag"
+    ],
+    "targets": [
+      "cg-workload-consumer/cg.workload.events"
+    ],
+    "severity": "warning",
+    "window_count": 16,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.6865674723636905,
+      "threshold": 0.6204291027949062,
+      "top_features": [
+        {
+          "feature": "kafka/cg-workload-consumer/cg.workload.events/lag/max",
+          "z": 268.77
+        },
+        {
+          "feature": "derived/cg-workload-consumer/cg.workload.events/consume_minus_produce_rate/avg",
+          "z": -31.04
+        },
+        {
+          "feature": "kafka/cg-workload-consumer/cg.workload.events/lag/change",
+          "z": 26.56
+        }
+      ]
+    },
+    "observed": {
+      "R6:lag.max": 2823.0,
+      "R6:rising_windows": 0
+    },
+    "last_signal_at": "2026-12-07 23:55:01.308000+00:00",
+    "resolved_at": "2026-12-07 23:55:21.303000+00:00",
+    "method": "both",
+    "probable_cause": "kafka_lag (cg-workload-consumer/cg.workload.events)",
+    "recommendation": "The workload consumer is falling behind the producer. Check consumer health and processing time; lag drains automatically once consumption recovers."
+  },
+  {
+    "_id": "compute|1796687890000",
+    "subsystem": "compute",
+    "status": "resolved",
+    "start": "2026-12-07 23:58:10+00:00",
+    "detected_at": "2026-12-07 23:59:11.529000+00:00",
+    "detected_by": [
+      "ml",
+      "rule"
+    ],
+    "first_rule_at": "2026-12-07 23:59:31.519000+00:00",
+    "first_ml_at": "2026-12-07 23:59:11.529000+00:00",
+    "first_fast_at": null,
+    "rules": [
+      "R4"
+    ],
+    "types": [
+      "cpu_overload"
+    ],
+    "targets": [
+      "cg-spark-worker-1"
+    ],
+    "severity": "warning",
+    "window_count": 16,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.7910673751181831,
+      "threshold": 0.5166976380414061,
+      "top_features": [
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/min",
+          "z": 417.41
+        },
+        {
+          "feature": "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+          "z": 34.03
+        },
+        {
+          "feature": "docker/cg-spark-worker-2/cpu_limit_pct/min",
+          "z": -0.26
+        }
+      ]
+    },
+    "observed": {
+      "R4:cpu_limit_pct.avg": 97.62300274777824,
+      "R4:consecutive_windows": 2
+    },
+    "last_signal_at": "2026-12-08 00:01:41.299000+00:00",
+    "resolved_at": "2026-12-08 00:02:01.299000+00:00",
+    "method": "both",
+    "probable_cause": "cpu_overload (cg-spark-worker-1)",
+    "recommendation": "A Spark worker is saturating its CPU limit. Look for runaway processes or oversized tasks on that worker; Spark tasks on it will slow down."
+  },
+  {
+    "_id": "hdfs|1796688290000",
+    "subsystem": "hdfs",
+    "status": "resolved",
+    "start": "2026-12-08 00:04:50+00:00",
+    "detected_at": "2026-12-08 00:04:50+00:00",
+    "detected_by": [
+      "rule",
+      "ml"
+    ],
+    "first_rule_at": "2026-12-08 00:04:50+00:00",
+    "first_ml_at": "2026-12-08 00:05:41.274000+00:00",
+    "first_fast_at": "2026-12-08 00:04:50+00:00",
+    "rules": [
+      "R3-fast",
+      "EP-fast",
+      "R3",
+      "R1-fast",
+      "R1",
+      "R2"
+    ],
+    "types": [
+      "container_down",
+      "service_unreachable",
+      "datanode_down",
+      "replication"
+    ],
+    "targets": [
+      "cg-datanode2",
+      "datanode2",
+      "namenode"
+    ],
+    "severity": "critical",
+    "window_count": 15,
+    "ml": {
+      "model_version": "if-v1",
+      "max_score": 0.758007426403296,
+      "threshold": 0.7222591417350651,
+      "top_features": [
+        {
+          "feature": "hdfs/datanode2/nn_last_contact_s/max",
+          "z": 1150.91
+        },
+        {
+          "feature": "hdfs/namenode/under_replicated_blocks/max",
+          "z": 273.48
+        },
+        {
+          "feature": "docker/cg-namenode/cpu_pct/avg",
+          "z": -0.57
+        }
+      ]
+    },
+    "observed": {
+      "R3:up": 0.0,
+      "EP:endpoint_up": 0.0,
+      "EP:status": "unavailable",
+      "EP:consecutive_cycles": 24,
+      "R3:up.min": 0,
+      "R1:live_datanodes": 1.0,
+      "R1:live_datanodes.min": 1.0,
+      "R1:dead_datanodes.max": 1.0,
+      "R2:under_replicated_blocks.max": 138.0,
+      "R2:consecutive_windows": 2
+    },
+    "last_signal_at": "2026-12-08 00:07:51.281000+00:00",
+    "resolved_at": "2026-12-08 00:08:11.275000+00:00",
+    "method": "both",
+    "probable_cause": "datanode_down (cg-datanode2, datanode2, namenode)",
+    "recommendation": "A DataNode is not live in the NameNode view. Check the DataNode container/process (docker ps, DataNode logs); data is still readable while replication >= 1."
+  }
+]

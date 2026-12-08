@@ -148,6 +148,7 @@ services:
     volumes:
       - spark_ckpt:/opt/cg/checkpoints
     cpus: 2.0             # bounded CPU so that the overload scenario stays contained
+    labels: { cg.cpu_limit: "2.0" }   # read by the collector (keep equal to cpus)
     mem_limit: 1792m      # worker JVM + 2 executors (workload + streaming, 512m heap each)
     depends_on:
       spark-master: { condition: service_healthy }
@@ -216,7 +217,7 @@ services:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/29092"]
       interval: 15s
       timeout: 10s
-      retries: 10
+      retries: 20
       start_period: 60s   # after an unclean stop the old ZooKeeper session must expire first
 
   kafka-init:
@@ -349,6 +350,7 @@ services:
       - ./infra/docker-proxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     mem_limit: 64m
     cpus: 0.25
+    labels: { cg.cpu_limit: "0.25" }
 
   collector:
     build: ./app
@@ -367,6 +369,7 @@ services:
       CG_DOCKER_API: http://docker-proxy:2375
     mem_limit: 256m
     cpus: 0.5
+    labels: { cg.cpu_limit: "0.5" }
     depends_on:
       kafka: { condition: service_healthy }
       docker-proxy: { condition: service_started }
@@ -387,6 +390,7 @@ services:
       CG_KW_RATE_PERIOD_S: "900"
     mem_limit: 128m
     cpus: 0.25
+    labels: { cg.cpu_limit: "0.25" }
     depends_on:
       kafka: { condition: service_healthy }
       collector: { condition: service_started }   # image is built by the collector service
@@ -406,6 +410,7 @@ services:
       CG_KW_MAX_INCIDENT_S: "300"
     mem_limit: 128m
     cpus: 0.25
+    labels: { cg.cpu_limit: "0.25" }
     depends_on:
       kafka: { condition: service_healthy }
       collector: { condition: service_started }
@@ -426,6 +431,7 @@ services:
       CG_FEATURE_TTL_S: "1209600"   # features kept 14 days
     mem_limit: 256m
     cpus: 0.5
+    labels: { cg.cpu_limit: "0.5" }
     depends_on:
       kafka: { condition: service_healthy }
       mongodb: { condition: service_healthy }
@@ -464,6 +470,31 @@ services:
       kafka: { condition: service_healthy }
       spark-worker-1: { condition: service_healthy }
       spark-worker-2: { condition: service_healthy }
+
+  # ================= Phase 2: live detection =================
+  detector:
+    image: clusterguard/app:1
+    container_name: cg-detector
+    hostname: detector
+    command: ["python", "-m", "cg.detector"]
+    networks: [cg_net]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      CG_MONGO_URI: mongodb://${CG_MONGO_APP_USER:-cg_app}:${CG_MONGO_APP_PASSWORD:?set in .env}@mongodb:27017/${CG_MONGO_DB:-clusterguard}?authSource=${CG_MONGO_DB:-clusterguard}
+      CG_MONGO_DB: ${CG_MONGO_DB:-clusterguard}
+      CG_MODEL_DIR: /models/if-v1
+    volumes:
+      - ./models:/models:ro           # frozen model artifacts (not in Git, rebuilt by scripts/train_model.py)
+    mem_limit: 256m
+    cpus: 0.5
+    labels: { cg.cpu_limit: "0.5" }
+    depends_on:
+      kafka: { condition: service_healthy }
+      mongodb: { condition: service_healthy }
+      collector: { condition: service_started }
 
 networks:
   cg_net:

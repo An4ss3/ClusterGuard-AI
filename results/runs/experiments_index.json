@@ -1,0 +1,50 @@
+[
+ {
+  "run_id": "dryrun-01",
+  "split": "dryrun",
+  "status": "recorded",
+  "note": "recorder dry run, never used for training/calibration/test",
+  "run_start": "2026-12-07 15:09:04.538000+00:00",
+  "run_end": "2026-12-07 15:10:37.811000+00:00"
+ },
+ {
+  "run_id": "train-01",
+  "split": "train",
+  "status": "recorded",
+  "note": null,
+  "run_start": "2026-12-07 15:20:40.934000+00:00",
+  "run_end": "2026-12-07 16:05:43.071000+00:00"
+ },
+ {
+  "run_id": "calib-01",
+  "split": "calib",
+  "status": "invalid",
+  "note": "host entered Modern Standby 19:11:52-19:29:25 UTC (battery drain budget); only 6 min recorded; not used",
+  "run_start": "2026-12-07 19:05:46.492000+00:00",
+  "run_end": "2026-12-07 19:29:25.866000+00:00"
+ },
+ {
+  "run_id": "calib-02",
+  "split": "calib",
+  "status": "invalid",
+  "note": "host entered Modern Standby after ~6 min (on battery); not used",
+  "run_start": "2026-12-07 19:36:11.219000+00:00",
+  "run_end": "2026-12-07 22:53:53.558000+00:00"
+ },
+ {
+  "run_id": "calib-03",
+  "split": "calib",
+  "status": "recorded",
+  "note": null,
+  "run_start": "2026-12-07 23:00:58.518000+00:00",
+  "run_end": "2026-12-07 23:21:00.275000+00:00"
+ },
+ {
+  "run_id": "test-01",
+  "split": "test",
+  "status": "recorded",
+  "note": null,
+  "run_start": "2026-12-07 23:26:10.332000+00:00",
+  "run_end": "2026-12-08 00:10:58.578000+00:00"
+ }
+]

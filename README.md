@@ -3,7 +3,7 @@
 AIOps platform for a local Hadoop/Spark/Kafka cluster: metrics collector → Kafka → Spark Structured Streaming → rules + Isolation Forest → MongoDB → Streamlit.
 ENSA Fès, 3IACN, Big Data Analytics.
 
-Status: **Phase 1 done** (live monitoring pipeline, 3 incident scenarios, `train-01` recorded). See `docs/PHASE1_VERIFICATION.md` and `docs/ROADMAP.md`.
+Status: **Phase 2 done** (Isolation Forest + rules, independent evaluation `test-01`, live detector). See `docs/PHASE2_ML_VERIFICATION.md`, `docs/PHASE1_VERIFICATION.md` and `docs/ROADMAP.md`. Before any publication: `docs/PUBLICATION_CHECKLIST.md`.
 
 ## Stack
 
@@ -22,7 +22,7 @@ Requirements: Docker Desktop with ≥ 7 GB for the WSL2 VM (the full pipeline us
 
 ```powershell
 py -3.13 -m venv .venv
-.\.venv\Scripts\python -m pip install kafka-python==3.0.13 pymongo==4.20.2 requests==2.34.2 pytest==9.2.0
+.\.venv\Scripts\python -m pip install kafka-python==3.0.13 pymongo==4.20.2 requests==2.34.2 pytest==9.2.0 scikit-learn==1.9.1 numpy==2.4.6 joblib==1.6.0 matplotlib==3.11.2
 powershell -ExecutionPolicy Bypass -File scripts\smoke_phase1.ps1            # Phase 1 checks (~3 min)
 ```
 
@@ -45,6 +45,7 @@ powershell -ExecutionPolicy Bypass -File scripts\smoke_phase1.ps1            # P
 - `cg-streaming` (Spark Structured Streaming) aggregates 30 s windows sliding every 10 s, with a 15 s watermark, into `cg.features`. A feature reaches MongoDB about 31 s after its window ends.
 - `cg-writer` upserts features into MongoDB `features` (`_id = feature_id`) and raw measurements into the time-series collection `metrics`; it commits Kafka offsets only after the write succeeds.
 - `cg-kafka-producer` / `cg-kafka-consumer`: dedicated workload on `cg.workload.events` for the lag scenario.
+- `cg-detector` (Phase 2): rules R1–R7, fast availability rules and three Isolation Forest models; writes `detections` and `incidents`. Needs `models/if-v1/` (rebuild: `python scripts/train_model.py dataset; train; calibrate --run calib-03`).
 
 ```powershell
 .\.venv\Scripts\python scripts\inject.py datanode  --duration 150   # S1, also: cpu, kafka-lag, restore-all

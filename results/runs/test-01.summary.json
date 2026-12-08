@@ -1,0 +1,95 @@
+{
+  "run_id": "test-01",
+  "start": "2026-12-07T23:26:10.332535+00:00",
+  "end": "2026-12-08T00:10:58.578492+00:00",
+  "duration_min": 44.8,
+  "raw_measurements": 201561,
+  "raw_duplicates_removed": 0,
+  "feature_rows": 99557,
+  "windows": 265,
+  "windows_expected_from_duration": 265,
+  "window_gaps": [],
+  "complete_run": true,
+  "first_window": "2026-12-07T23:26:20+00:00",
+  "last_window": "2026-12-08T00:10:20+00:00",
+  "series": 377,
+  "series_missing_some_windows": 19,
+  "examples_missing": [
+    "docker:cg-datanode2:blk_read_kbps (245/265)",
+    "docker:cg-datanode2:blk_write_kbps (245/265)",
+    "docker:cg-datanode2:cpu_limit_pct (245/265)",
+    "docker:cg-datanode2:cpu_pct (245/265)",
+    "docker:cg-datanode2:endpoint_up (246/265)",
+    "docker:cg-datanode2:healthy (245/265)",
+    "docker:cg-datanode2:mem_mb (246/265)",
+    "docker:cg-datanode2:mem_pct (246/265)",
+    "docker:cg-datanode2:net_rx_kbps (245/265)",
+    "docker:cg-datanode2:net_tx_kbps (245/265)",
+    "docker:cg-datanode2:pids (246/265)",
+    "docker:cg-datanode2:scrape_ms (246/265)",
+    "hdfs:datanode2:blocks_read_per_s (245/265)",
+    "hdfs:datanode2:blocks_written_per_s (245/265)",
+    "hdfs:datanode2:nn_num_blocks (258/265)"
+  ],
+  "feature_rows_incomplete_samples": 192,
+  "feature_rows_std_null": 40,
+  "endpoint_down_rows": 29,
+  "invalid_event_rows": 0,
+  "contaminated_rows": 0,
+  "guard_violations": 0,
+  "entities_by_source": {
+    "collector": [
+      "cg-collector"
+    ],
+    "docker": [
+      "cg-collector",
+      "cg-datanode1",
+      "cg-datanode2",
+      "cg-docker-proxy",
+      "cg-hdfs-workload",
+      "cg-kafka",
+      "cg-kafka-consumer",
+      "cg-kafka-producer",
+      "cg-mongodb",
+      "cg-namenode",
+      "cg-nodemanager",
+      "cg-resourcemanager",
+      "cg-spark-master",
+      "cg-spark-worker-1",
+      "cg-spark-worker-2",
+      "cg-spark-workload",
+      "cg-streaming",
+      "cg-writer",
+      "cg-zookeeper",
+      "docker-api"
+    ],
+    "hdfs": [
+      "datanode1",
+      "datanode2",
+      "namenode",
+      "namenode-dn-view"
+    ],
+    "kafka": [
+      "broker-1",
+      "cg-mongo-writer/cg.features",
+      "cg-mongo-writer/cg.metrics.raw",
+      "cg-workload-consumer/cg.workload.events"
+    ],
+    "spark": [
+      "spark-master",
+      "spark-worker-1",
+      "spark-worker-2"
+    ],
+    "yarn": [
+      "resourcemanager"
+    ]
+  },
+  "rows_by_source": {
+    "collector": 1060,
+    "docker": 68665,
+    "hdfs": 11282,
+    "kafka": 7155,
+    "spark": 7950,
+    "yarn": 3445
+  }
+}

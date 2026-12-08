@@ -1,0 +1,115 @@
+{
+  "run_id": "calib-03",
+  "split": "calib",
+  "status": "recorded",
+  "model_version": "if-v1",
+  "artifact_sha256": "fdf55732f849dbe89eeb813d61c7c79fd4fc1314a0016e1e2391f8549186c954",
+  "thresholds": {
+    "compute": 0.5166976380414061,
+    "hdfs": 0.7222591417350651,
+    "kafka": 0.6204291027949062
+  },
+  "rules_params": {
+    "R2_min_consecutive": 2,
+    "R2_threshold": 5,
+    "R4_cpu_limit_pct": 85.0,
+    "R4_min_consecutive": 2,
+    "R6_lag_max": 1000,
+    "R6_rising_windows": 3,
+    "R6_rising_min_lag": 100
+  },
+  "dataset": {
+    "windows": 118,
+    "normal": 118,
+    "anomalous": 0,
+    "transition_excluded": 0,
+    "injections": 0,
+    "raw_availability_events": 12773,
+    "normal_time_h": 0.328
+  },
+  "window_level": {
+    "rules": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 118,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.0,
+      "recall_by_scenario": {},
+      "anomalous_windows_by_scenario": {}
+    },
+    "ml": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "tn": 115,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.025423728813559324,
+      "recall_by_scenario": {},
+      "anomalous_windows_by_scenario": {}
+    },
+    "combined": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "tn": 115,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.025423728813559324,
+      "recall_by_scenario": {},
+      "anomalous_windows_by_scenario": {}
+    },
+    "ml_alert(2 consecutive)": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "tn": 118,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.0,
+      "recall_by_scenario": {},
+      "anomalous_windows_by_scenario": {}
+    }
+  },
+  "ml_window_level_by_subsystem": {
+    "compute": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 117,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.00847457627118644
+    },
+    "hdfs": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 117,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.00847457627118644
+    },
+    "kafka": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "tn": 117,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null,
+      "fpr": 0.00847457627118644
+    }
+  },
+  "episodes": [],
+  "false_alarm_incidents_in_normal_time": {},
+  "false_alarm_incidents_per_hour": {}
+}

@@ -15,8 +15,8 @@ data/
 checkpoints/
 logs/
 *.log
-models/*.joblib
-models/*.pkl
+models/**/*.joblib
+models/**/*.pkl
 spark-warehouse/
 metastore_db/
 derby.log

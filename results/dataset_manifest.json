@@ -1,0 +1,200 @@
+{
+  "dataset": "train-01-clean-v1",
+  "created_at": "2026-12-07T19:34:52.885927+00:00",
+  "source_run": "train-01",
+  "split": "train",
+  "source_files": {
+    "features.jsonl.gz": {
+      "sha256": "2a06bd24e91a77c9209ee7dba1411c94bc67c0011e5a2af104fe04d548945947",
+      "bytes": 5675441
+    },
+    "raw.jsonl.gz": {
+      "sha256": "0ca78ced5d0075da87af74e095e6ca84122b9d3e9aa63d2c82858964f19cc050",
+      "bytes": 2471700
+    },
+    "summary.json": {
+      "sha256": "9a28908c4298e7d470192fb8889c70e1efdbfa8699de1e0bd43e13f950ac0708",
+      "bytes": 1789
+    }
+  },
+  "source_summary": {
+    "start": "2026-12-07T15:20:40.934882+00:00",
+    "end": "2026-12-07T16:05:43.071971+00:00",
+    "duration_min": 45.0,
+    "raw_measurements": 213563,
+    "feature_rows": 105732,
+    "windows": 267,
+    "series": 396,
+    "contaminated_rows": 0,
+    "guard_violations": 0
+  },
+  "selection": {
+    "rule": "keep windows fully inside [run_start, run_end] (done by the recorder); drop every window in which any series has count < expected_count (collector gap) or any row is contaminated; drop source=test",
+    "windows_total": 267,
+    "rows_total": 105732,
+    "windows_excluded_incomplete": [
+      "2026-12-07 15:59:20+00:00",
+      "2026-12-07 15:59:30+00:00",
+      "2026-12-07 15:59:40+00:00"
+    ],
+    "windows_excluded_contaminated": [],
+    "windows_kept": 264,
+    "rows_kept": 104544,
+    "series": 396
+  },
+  "observation_unit": "one 30 s window (slide 10 s): consecutive windows overlap by 20 s, so observations are correlated; 264 windows correspond to about 44 min of operation, not 264 independent samples",
+  "first_window": "2026-12-07 15:20:50+00:00",
+  "last_window": "2026-12-07 16:05:10+00:00",
+  "excluded_from_features": [
+    "identifiers (feature_id, window_id, entity names as values)",
+    "timestamps",
+    "run ids / split",
+    "injection labels",
+    "binary availability metrics (up, endpoint_up, live_datanodes, alive_workers): rule inputs only"
+  ],
+  "missing_data_policy": "training matrix must have no missing value (verified); at inference a missing feature is imputed with the training median and listed in the alert; if more than 50% of a subsystem's features are missing the subsystem is reported as not scored",
+  "feature_schema_hash": "51a929764e97311c",
+  "subsystems": {
+    "compute": {
+      "features": [
+        "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+        "docker/cg-spark-worker-1/cpu_limit_pct/min",
+        "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+        "docker/cg-spark-worker-2/cpu_limit_pct/min"
+      ],
+      "observations": 264,
+      "missing_values": 0,
+      "stats": {
+        "docker/cg-spark-worker-1/cpu_limit_pct/avg": {
+          "mean": 2.8746056608891166,
+          "std": 2.8398841328846274,
+          "min": 1.1086204853859856,
+          "p50": 2.1570680425664346,
+          "p99": 15.592176479609622,
+          "max": 27.57002684672697
+        },
+        "docker/cg-spark-worker-1/cpu_limit_pct/min": {
+          "mean": 0.26071088331565095,
+          "std": 0.23657987593779387,
+          "min": 0.14420103092783504,
+          "p50": 0.2078289934074163,
+          "p99": 0.7929776754453103,
+          "max": 3.47957
+        },
+        "docker/cg-spark-worker-2/cpu_limit_pct/avg": {
+          "mean": 2.6342396534973815,
+          "std": 1.9209343168512911,
+          "min": 1.0507987600950404,
+          "p50": 2.096777571615486,
+          "p99": 11.892426996768299,
+          "max": 14.37013937497631
+        },
+        "docker/cg-spark-worker-2/cpu_limit_pct/min": {
+          "mean": 0.21411880329479022,
+          "std": 0.138171018433779,
+          "min": 0.12784419207013348,
+          "p50": 0.18171924920127797,
+          "p99": 0.704233805599294,
+          "max": 1.6455916125811283
+        }
+      }
+    },
+    "hdfs": {
+      "features": [
+        "hdfs/datanode1/nn_last_contact_s/max",
+        "hdfs/datanode2/nn_last_contact_s/max",
+        "hdfs/namenode/under_replicated_blocks/max",
+        "hdfs/namenode/total_load/avg",
+        "docker/cg-namenode/cpu_pct/avg"
+      ],
+      "observations": 264,
+      "missing_values": 0,
+      "stats": {
+        "hdfs/datanode1/nn_last_contact_s/max": {
+          "mean": 2.0,
+          "std": 0.0,
+          "min": 2.0,
+          "p50": 2.0,
+          "p99": 2.0,
+          "max": 2.0
+        },
+        "hdfs/datanode2/nn_last_contact_s/max": {
+          "mean": 2.0113636363636362,
+          "std": 0.10599294378510017,
+          "min": 2.0,
+          "p50": 2.0,
+          "p99": 2.3700000000000045,
+          "max": 3.0
+        },
+        "hdfs/namenode/under_replicated_blocks/max": {
+          "mean": 0.13636363636363635,
+          "std": 0.5041152957458825,
+          "min": 0.0,
+          "p50": 0.0,
+          "p99": 2.0,
+          "max": 2.0
+        },
+        "hdfs/namenode/total_load/avg": {
+          "mean": 0.1357323232323232,
+          "std": 0.337708861522014,
+          "min": 0.0,
+          "p50": 0.0,
+          "p99": 1.6233333333333348,
+          "max": 2.3333333333333335
+        },
+        "docker/cg-namenode/cpu_pct/avg": {
+          "mean": 1.8192560570967018,
+          "std": 2.075586514581697,
+          "min": 0.7243982591693011,
+          "p50": 1.1956953398216368,
+          "p99": 10.359573202702881,
+          "max": 17.611510876620724
+        }
+      }
+    },
+    "kafka": {
+      "features": [
+        "kafka/cg-workload-consumer/cg.workload.events/lag/max",
+        "kafka/cg-workload-consumer/cg.workload.events/lag/change",
+        "derived/cg-workload-consumer/cg.workload.events/consume_minus_produce_rate/avg",
+        "kafka/cg-workload-consumer/cg.workload.events/produce_rate/avg"
+      ],
+      "observations": 264,
+      "missing_values": 0,
+      "stats": {
+        "kafka/cg-workload-consumer/cg.workload.events/lag/max": {
+          "mean": 22.056818181818183,
+          "std": 10.108904664324257,
+          "min": 0.0,
+          "p50": 20.0,
+          "p99": 42.0,
+          "max": 42.0
+        },
+        "kafka/cg-workload-consumer/cg.workload.events/lag/change": {
+          "mean": -0.20454545454545456,
+          "std": 16.084407392161665,
+          "min": -42.0,
+          "p50": 0.0,
+          "p99": 40.370000000000005,
+          "max": 42.0
+        },
+        "derived/cg-workload-consumer/cg.workload.events/consume_minus_produce_rate/avg": {
+          "mean": -4.0037358862508235e-05,
+          "std": 0.5552900786593215,
+          "min": -1.3679674867742406,
+          "p50": 4.9288790226142964e-05,
+          "p99": 1.37880098616357,
+          "max": 1.3999152234871914
+        },
+        "kafka/cg-workload-consumer/cg.workload.events/produce_rate/avg": {
+          "mean": 21.951773951937103,
+          "std": 9.58162295524435,
+          "min": 8.966247971817609,
+          "p50": 20.433039190581262,
+          "p99": 41.700032322655,
+          "max": 42.00037822086725
+        }
+      }
+    }
+  }
+}

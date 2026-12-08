@@ -1,0 +1,124 @@
+[
+ {
+  "_id": "inj-20261207T233210Z-kafka-lag-3f3b",
+  "run_id": "test-01",
+  "scenario": "kafka-lag",
+  "target": "cg-kafka-consumer",
+  "status": "restored",
+  "params": {
+   "duration_s": 120,
+   "workers": null,
+   "mode": "slow",
+   "delay_ms": 200
+  },
+  "baseline": {
+   "lag": 25
+  },
+  "t_inject": "2026-12-07 23:32:10.455000+00:00",
+  "t_recovered": "2026-12-07 23:34:16.973000+00:00",
+  "t_restore": "2026-12-07 23:34:11.922000+00:00"
+ },
+ {
+  "_id": "inj-20261207T233817Z-cpu-be7c",
+  "run_id": "test-01",
+  "scenario": "cpu",
+  "target": "cg-spark-worker-1",
+  "status": "restored",
+  "params": {
+   "duration_s": 180,
+   "workers": 4,
+   "mode": null,
+   "delay_ms": null
+  },
+  "baseline": {
+   "cg-spark-worker-1": 0.39,
+   "cg-spark-worker-2": 0.52
+  },
+  "t_inject": "2026-12-07 23:38:19.442000+00:00",
+  "t_recovered": "2026-12-07 23:41:21.370000+00:00",
+  "t_restore": "2026-12-07 23:41:19.806000+00:00"
+ },
+ {
+  "_id": "inj-20261207T234521Z-datanode-c109",
+  "run_id": "test-01",
+  "scenario": "datanode",
+  "target": "cg-datanode2",
+  "status": "restored",
+  "params": {
+   "duration_s": 120,
+   "workers": null,
+   "mode": null,
+   "delay_ms": null
+  },
+  "baseline": {
+   "live": 2,
+   "dead": 0,
+   "stale": 0,
+   "under_replicated": 0
+  },
+  "t_inject": "2026-12-07 23:45:21.459000+00:00",
+  "t_recovered": "2026-12-07 23:47:32.254000+00:00",
+  "t_restore": "2026-12-07 23:47:22.167000+00:00"
+ },
+ {
+  "_id": "inj-20261207T235132Z-kafka-lag-04a8",
+  "run_id": "test-01",
+  "scenario": "kafka-lag",
+  "target": "cg-kafka-consumer",
+  "status": "restored",
+  "params": {
+   "duration_s": 150,
+   "workers": null,
+   "mode": "pause",
+   "delay_ms": 200
+  },
+  "baseline": {
+   "lag": 0
+  },
+  "t_inject": "2026-12-07 23:51:32.335000+00:00",
+  "t_recovered": "2026-12-07 23:54:13.269000+00:00",
+  "t_restore": "2026-12-07 23:54:03.231000+00:00"
+ },
+ {
+  "_id": "inj-20261207T235813Z-cpu-b9d9",
+  "run_id": "test-01",
+  "scenario": "cpu",
+  "target": "cg-spark-worker-1",
+  "status": "restored",
+  "params": {
+   "duration_s": 150,
+   "workers": 4,
+   "mode": null,
+   "delay_ms": null
+  },
+  "baseline": {
+   "cg-spark-worker-1": 0.2,
+   "cg-spark-worker-2": 0.2
+  },
+  "t_inject": "2026-12-07 23:58:14.515000+00:00",
+  "t_recovered": "2026-12-08 00:00:47.759000+00:00",
+  "t_restore": "2026-12-08 00:00:45.738000+00:00"
+ },
+ {
+  "_id": "inj-20261208T000447Z-datanode-345d",
+  "run_id": "test-01",
+  "scenario": "datanode",
+  "target": "cg-datanode2",
+  "status": "restored",
+  "params": {
+   "duration_s": 120,
+   "workers": null,
+   "mode": null,
+   "delay_ms": null
+  },
+  "baseline": {
+   "live": 2,
+   "dead": 0,
+   "stale": 0,
+   "under_replicated": 0
+  },
+  "t_inject": "2026-12-08 00:04:47.813000+00:00",
+  "t_recovered": "2026-12-08 00:06:58.569000+00:00",
+  "t_restore": "2026-12-08 00:06:48.462000+00:00"
+ }
+]

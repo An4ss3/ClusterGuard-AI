@@ -1,3 +1,6 @@
 kafka-python==3.0.13
 pymongo==4.20.2
 requests==2.34.2
+scikit-learn==1.9.1
+numpy==2.4.6
+joblib==1.6.0

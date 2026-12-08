@@ -1,0 +1,142 @@
+{
+  "model_version": "if-v1",
+  "status": "calibrated and frozen",
+  "trained_at": "2026-12-07T19:34:56.337276+00:00",
+  "trained_on": {
+    "run": "train-01",
+    "dataset": "train-01-clean-v1",
+    "windows": 264,
+    "dataset_manifest_sha256": "37ebd89e047dbb9e4a03682469c716004a1375ee75cb036bfad22b7b20e98087"
+  },
+  "algorithm": "sklearn.ensemble.IsolationForest, one model per subsystem",
+  "hyperparameters": {
+    "n_estimators": 200,
+    "max_samples": "auto",
+    "contamination": "auto",
+    "max_features": 1.0,
+    "bootstrap": false,
+    "random_state": 42
+  },
+  "preprocessing": "no transformation for the forest (Isolation Forest is invariant to per-feature linear scaling); missing -> training median; StandardScaler statistics (mean, std) stored for z-score explanations",
+  "score": "score = -score_samples(x) in (0, 1], higher = more anomalous; not a probability",
+  "features": {
+    "compute": [
+      "docker/cg-spark-worker-1/cpu_limit_pct/avg",
+      "docker/cg-spark-worker-1/cpu_limit_pct/min",
+      "docker/cg-spark-worker-2/cpu_limit_pct/avg",
+      "docker/cg-spark-worker-2/cpu_limit_pct/min"
+    ],
+    "hdfs": [
+      "hdfs/datanode1/nn_last_contact_s/max",
+      "hdfs/datanode2/nn_last_contact_s/max",
+      "hdfs/namenode/under_replicated_blocks/max",
+      "hdfs/namenode/total_load/avg",
+      "docker/cg-namenode/cpu_pct/avg"
+    ],
+    "kafka": [
+      "kafka/cg-workload-consumer/cg.workload.events/lag/max",
+      "kafka/cg-workload-consumer/cg.workload.events/lag/change",
+      "derived/cg-workload-consumer/cg.workload.events/consume_minus_produce_rate/avg",
+      "kafka/cg-workload-consumer/cg.workload.events/produce_rate/avg"
+    ]
+  },
+  "feature_schema_hash": "51a929764e97311c",
+  "train_score_summary": {
+    "compute": {
+      "min": 0.3436528610137071,
+      "p50": 0.3737016771974051,
+      "p99": 0.7241594069502877,
+      "max": 0.8666691262727321
+    },
+    "hdfs": {
+      "min": 0.3261007067099113,
+      "p50": 0.3396304130049208,
+      "p99": 0.7272683549450342,
+      "max": 0.7366678101596367
+    },
+    "kafka": {
+      "min": 0.38522424559832424,
+      "p50": 0.46289096737069535,
+      "p99": 0.6382115517029311,
+      "max": 0.6650472707519012
+    }
+  },
+  "artifact": {
+    "file": "models.joblib",
+    "sha256": "fdf55732f849dbe89eeb813d61c7c79fd4fc1314a0016e1e2391f8549186c954"
+  },
+  "environment": {
+    "python": "3.13.9",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6"
+  },
+  "rules": {
+    "version": "rules-v1.1",
+    "params": {
+      "R2_min_consecutive": 2,
+      "R2_threshold": 5,
+      "R4_cpu_limit_pct": 85.0,
+      "R4_min_consecutive": 2,
+      "R6_lag_max": 1000,
+      "R6_rising_windows": 3,
+      "R6_rising_min_lag": 100
+    }
+  },
+  "frozen": true,
+  "frozen_at": "2026-12-07T23:25:38.344563+00:00",
+  "thresholds": {
+    "compute": 0.5166976380414061,
+    "hdfs": 0.7222591417350651,
+    "kafka": 0.6204291027949062
+  },
+  "calibration": {
+    "run": "calib-03",
+    "windows": 118,
+    "windows_with_incomplete_series": 0,
+    "note": "all calibration windows are scored, including incomplete ones, because the live detector sees them too",
+    "target_fpr_per_subsystem": 0.01,
+    "source_files": {
+      "features.jsonl.gz": "6e661a947bcd6c0ac189fbc8c9c11294bf3ba52926c0522cf9ca9e8a67ad3c02",
+      "raw.jsonl.gz": "06c41b6893f9e7586fc9be0a982e6ba31eea6643e4f2bbf73052b4198f3ec8f4",
+      "summary.json": "e1f377cd1f55f115c78e29cd98599bff98a6e7316ae64387ab08da88ce73e3c5"
+    },
+    "subsystems": {
+      "compute": {
+        "threshold": 0.5166976380414061,
+        "n_calibration_windows": 118,
+        "allowed_exceedances": 1,
+        "observed_calib_fpr": 0.00847457627118644,
+        "calib_score_max": 0.5217907771883774,
+        "calib_score_p50": 0.3742177230296556,
+        "missing_values": 0
+      },
+      "hdfs": {
+        "threshold": 0.7222591417350651,
+        "n_calibration_windows": 118,
+        "allowed_exceedances": 1,
+        "observed_calib_fpr": 0.00847457627118644,
+        "calib_score_max": 0.7245054936888415,
+        "calib_score_p50": 0.332126391445546,
+        "missing_values": 0
+      },
+      "kafka": {
+        "threshold": 0.6204291027949062,
+        "n_calibration_windows": 118,
+        "allowed_exceedances": 1,
+        "observed_calib_fpr": 0.00847457627118644,
+        "calib_score_max": 0.625513750590686,
+        "calib_score_p50": 0.5024485316225915,
+        "missing_values": 0
+      }
+    },
+    "rules_on_calibration": {
+      "windows_with_any_rule_hit": 0,
+      "hits_by_rule": {}
+    }
+  },
+  "alerting": {
+    "ml_window_anomaly": "score > threshold for the subsystem",
+    "ml_alert": "2 consecutive anomalous windows of the same subsystem (incident builder)",
+    "ml_alert_clear": "2 consecutive non-anomalous windows"
+  }
+}

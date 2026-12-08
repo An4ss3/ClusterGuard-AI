@@ -50,7 +50,7 @@ The monitored Spark cluster also runs the streaming job. This is intentional: it
 
 | Source | Endpoint | Metrics (examples) |
 |--------|----------|--------------------|
-| Docker | Engine API through `cg-docker-proxy` (HAProxy allow-list: GET `/containers/json`, `/containers/{id}/json`, `/containers/{id}/stats?stream=false` only; internal network `clusterguard_dockerapi`, no host port) | `cpu_pct` (% of one core, as `docker stats`), `cpu_limit_pct` (% of the container CPU limit), `mem_mb`, `mem_pct`, `net_rx_kbps`, `net_tx_kbps`, `blk_read_kbps`, `blk_write_kbps`, `pids`, `restart_count`, `up`, `paused`, `healthy` for every container of the project (except those labelled `cg.monitor=false`) |
+| Docker | Engine API through `cg-docker-proxy` (HAProxy allow-list: GET `/containers/json` and `/containers/{id}/stats?stream=false` only; inspect is denied because it exposes `Env`; CPU limit read from label `cg.cpu_limit`; internal network `clusterguard_dockerapi`, no host port) | `cpu_pct` (% of one core, as `docker stats`), `cpu_limit_pct` (% of the container CPU limit), `mem_mb`, `mem_pct`, `net_rx_kbps`, `net_tx_kbps`, `blk_read_kbps`, `blk_write_kbps`, `pids`, `restart_count`, `up`, `paused`, `healthy` for every container of the project (except those labelled `cg.monitor=false`) |
 | HDFS | NameNode JMX `FSNamesystem` and `NameNodeInfo` (LiveNodes/DeadNodes); DataNode JMX `DataNodeActivity` | entity `namenode`: `live_datanodes`, `dead_datanodes`, `stale_datanodes`, `under_replicated_blocks`, `missing_blocks`, `corrupt_blocks`, `blocks_total`, `files_total`, `capacity_used_pct`, ...; entity `datanodeN` (NameNode view): `nn_live`, `nn_last_contact_s`, `nn_num_blocks`; entity `datanodeN` (own JMX): `write_kbps`, `read_kbps`, `blocks_written_per_s` |
 | YARN | `http://resourcemanager:8088/ws/v1/cluster/metrics` (skipped when `CG_YARN_ENABLED=false`) | `active_nodes`, `lost_nodes`, `unhealthy_nodes`, `apps_running`, `apps_pending`, `apps_failed`, `allocated_mb`, `available_mb`, vcores |
 | Spark | master `/json/` and each worker `:8081/json/` | master: `alive_workers`, `registered_workers`, `cores_total/used/free`, `memory_used_mb`, `active_apps`, `waiting_apps`; worker: `cores_used`, `memory_used_mb`, `executors`, `heartbeat_age_s`, `master_alive_state` |
@@ -112,6 +112,10 @@ The detector groups features by `window_start` and builds one cluster-level vect
 - Isolation Forest (scikit-learn, `StandardScaler` + `IsolationForest(n_estimators=200, max_samples=256, random_state=42)`) produces a score. The threshold comes from the calibration run.
 - Incident builder: two or more consecutive anomalous windows open an incident. Two consecutive normal windows close it. The incident type is taken from the rule that fired; otherwise it is `unknown`, with the top 3 features by deviation (|z-score|).
 
+### 6.1 Implementation (Phase 2)
+
+`cg-detector` (`app/cg/detector.py`) uses the frozen artifacts in `models/if-v1/` (manifest versioned in Git, `models.joblib` rebuilt by `scripts/train_model.py`). Window path: `cg.features` → rules R1–R7 + three subsystem Isolation Forests (compute, hdfs, kafka) → `detections`. Fast path: `cg.metrics.raw` → availability rules (container up, live DataNodes, alive workers, endpoint unavailable) with no window wait. Both paths feed one incident per subsystem (`incidents`, method rule / ml / both). The same `DetectorCore` (`app/cg/detection.py`) is replayed offline by `scripts/evaluate.py`. Results: `docs/PHASE2_ML_VERIFICATION.md`.
+
 ## 7. MongoDB data model (database `clusterguard`)
 
 | Collection | Content | Indexes |
@@ -120,8 +124,9 @@ The detector groups features by `window_start` and builds one cluster-level vect
 | `features` | One doc per feature row, `_id = feature_id`, idempotent upsert, `delivery_count` counts re-deliveries, `quality{complete, std_defined}`, `kafka{partition, offset}`, `first_written_at`. TTL 14 days | `{window_start:1}` TTL, `{entity:1, metric:1, window_start:-1}`, `{source:1, window_start:-1}` |
 | `injections` | Ground truth for every injection: `scenario`, `target`, `params`, `t_inject`, `t_restore`, `t_recovered`, `status` (active / restored / interrupted), probe observations | `{t_inject:-1}`, `{status:1}` |
 | `windows` | One doc per window: `window_start`, `features{}`, `rules[]`, `if_score`, `if_anomaly`, `rule_anomaly`, `model_version` | `{window_start:1}` unique |
-| `incidents` | `start`, `end`, `status` (open/closed), `type`, `severity`, `detected_by` (rules/if/both), `top_features[]`, `window_count` | `{start:-1}`, `{status:1}` |
+| `incidents` | One per subsystem episode (`_id` = `<subsystem>|<start_ms>`): `status` open/resolved, `start`, `detected_at`, `first_fast_at`, `first_rule_at`, `first_ml_at`, `method` (rule/ml/both), `severity`, `rules`, `types`, `targets`, `ml{max_score, threshold, top_features}`, `observed`, `probable_cause`, `recommendation`, `resolved_at` | `{start:-1}`, `{status:1}`, `{subsystem:1,status:1}` |
 | `experiments` | `run_id`, `split` (train/calib/test/dryrun), `run_start`, `run_end`, `intensity_schedule`, `guard_violations`, `summary`; injections of a run are found in `injections` by `run_id` | `{run_id:1}` unique |
+| `detections` | One doc per window (`_id` = window_start): rule hits, per-subsystem IF score/threshold/anomaly/streak, missing features, top z-scores, `available_at`, `processed_at`, model version. TTL 14 days | `{window_start:-1}` |
 | `models` | `version`, `trained_on` (run_ids), `features[]`, `threshold`, `created_at`, artifact path | `{version:1}` unique |
 
 Users: the root user (from `.env`) is used only for administration. The application user `cg_app` has `readWrite` on `clusterguard`.

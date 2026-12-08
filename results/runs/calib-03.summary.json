@@ -1,0 +1,79 @@
+{
+  "run_id": "calib-03",
+  "start": "2026-12-07T23:00:58.518175+00:00",
+  "end": "2026-12-07T23:21:00.275695+00:00",
+  "duration_min": 20.0,
+  "raw_measurements": 90857,
+  "raw_duplicates_removed": 0,
+  "feature_rows": 44486,
+  "windows": 118,
+  "windows_expected_from_duration": 117,
+  "window_gaps": [],
+  "complete_run": true,
+  "first_window": "2026-12-07T23:01:00+00:00",
+  "last_window": "2026-12-07T23:20:30+00:00",
+  "series": 377,
+  "series_missing_some_windows": 0,
+  "examples_missing": [],
+  "feature_rows_incomplete_samples": 0,
+  "feature_rows_std_null": 0,
+  "endpoint_down_rows": 0,
+  "invalid_event_rows": 0,
+  "contaminated_rows": 0,
+  "guard_violations": 0,
+  "entities_by_source": {
+    "collector": [
+      "cg-collector"
+    ],
+    "docker": [
+      "cg-collector",
+      "cg-datanode1",
+      "cg-datanode2",
+      "cg-docker-proxy",
+      "cg-hdfs-workload",
+      "cg-kafka",
+      "cg-kafka-consumer",
+      "cg-kafka-producer",
+      "cg-mongodb",
+      "cg-namenode",
+      "cg-nodemanager",
+      "cg-resourcemanager",
+      "cg-spark-master",
+      "cg-spark-worker-1",
+      "cg-spark-worker-2",
+      "cg-spark-workload",
+      "cg-streaming",
+      "cg-writer",
+      "cg-zookeeper",
+      "docker-api"
+    ],
+    "hdfs": [
+      "datanode1",
+      "datanode2",
+      "namenode",
+      "namenode-dn-view"
+    ],
+    "kafka": [
+      "broker-1",
+      "cg-mongo-writer/cg.features",
+      "cg-mongo-writer/cg.metrics.raw",
+      "cg-workload-consumer/cg.workload.events"
+    ],
+    "spark": [
+      "spark-master",
+      "spark-worker-1",
+      "spark-worker-2"
+    ],
+    "yarn": [
+      "resourcemanager"
+    ]
+  },
+  "rows_by_source": {
+    "collector": 472,
+    "docker": 30680,
+    "hdfs": 5074,
+    "kafka": 3186,
+    "spark": 3540,
+    "yarn": 1534
+  }
+}
