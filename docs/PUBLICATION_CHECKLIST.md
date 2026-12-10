@@ -6,6 +6,7 @@ The repository is **local only**. Nothing has been pushed. Do not add a remote o
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\publication_audit.ps1
+# without Docker: $env:CG_GITLEAKS = "<path to gitleaks.exe>" first
 ```
 
 The script is read-only and never prints secret values. It checks:
@@ -41,6 +42,27 @@ Author and committer metadata set to `An4ss3 <202443320+An4ss3@users.noreply.git
 local repositories, and the GitHub API maps id 202443320 to `An4ss3`). Personal data removed from all historical versions of the two affected
 documents. Dates, messages and order are kept, and the final tree is identical. Mapping: 5daa3f0→92151a7, 608188b→7ec566c, 976ebea→e581123,
 9a79684→8f43ac9. Backup bundle: `~/ClusterGuard-backups/` (outside the repository, never a remote). Audit after the rewrite: **no findings**.
+
+## 2c. Audit before the public release, 2026-12-10 (HEAD `301839f` + uncommitted publication files)
+
+Gitleaks 8.30.1 official Windows binary (SHA-256 checked against the release checksums), used through `CG_GITLEAKS`
+because Docker Desktop was stopped.
+
+| Check | Result |
+|-------|--------|
+| Remote / pushes | none; 1 branch (`main`), 6 commits, 0 tags, 0 stashes, 0 unreachable objects |
+| Gitleaks, git history (`--log-opts=--all`) | **no leaks in 6 commits** |
+| Gitleaks, the 131 files to publish (tracked + new, non-ignored) | **no leaks** |
+| Gitleaks, whole working directory | 29 hits, none publishable: `.env` (3, real local passwords, git-ignored), `.venv/` (26, third-party package fixtures) |
+| `.env` password values | absent from every commit and from the 131 files to publish |
+| Forbidden paths in history | none (121 paths) |
+| Windows user paths, e-mail, tokens, keys, private IPs | none in history or in the files to publish |
+| MongoDB URIs | 34 occurrences, all templated |
+| Commit metadata | 1 identity, GitHub no-reply address |
+| Accepted findings | (a) the author's surname equals the local Windows user name, so the audit flags the author credit in `scripts/build_presentation.py`, the PDF metadata and `README.md`. It is a deliberate credit, not a path. (b) `presentation/*.pdf` (521 KB) and `*.pptx` (758 KB) exceed the 500 KB guideline; both are far below GitHub limits |
+| Image metadata | dashboard PNGs have no text chunks; Matplotlib PNGs carry only `Software: Matplotlib`; the PPTX/PDF carry the author name, title and subject, no local path |
+
+No secret was found in history, so no credential rotation or history rewrite is required.
 
 ## 3. Decisions to take before publishing (manual)
 

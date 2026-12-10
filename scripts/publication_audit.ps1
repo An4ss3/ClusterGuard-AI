@@ -14,7 +14,9 @@ $unreach = @(git fsck --unreachable --no-reflogs 2>$null)
 Write-Host "  unreachable objects: $($unreach.Count)"
 
 Write-Host "== Gitleaks (history, all reachable commits)"
-docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner --exit-code 3 *> $null
+# Uses a local gitleaks binary when CG_GITLEAKS points to one (no Docker needed), otherwise the pinned container image.
+if ($env:CG_GITLEAKS -and (Test-Path $env:CG_GITLEAKS)) { & $env:CG_GITLEAKS git . --redact --no-banner --log-opts="--all" --exit-code 3 *> $null }
+else { docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner --exit-code 3 *> $null }
 if ($LASTEXITCODE -eq 3) { Finding "gitleaks reported leaks in history (rerun with -v --redact to see locations)" }
 elseif ($LASTEXITCODE -ne 0) { Finding "gitleaks did not run (exit $LASTEXITCODE)" } else { Ok "gitleaks: no leaks in $($revs.Count) commits" }
 
